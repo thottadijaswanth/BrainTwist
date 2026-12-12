@@ -91,17 +91,6 @@ lib/
 
 ---
 
-## Screenshots
-
-> Add Android device screenshots here after capturing on your target device or emulator:
->
-> - Home Screen (Warm Paper & Charcoal themes)
-> - Gameplay Screen ("Think Again" explanation & Hints)
-> - Daily Challenge & Completion Summary
-> - Categories, Progress & Achievements
-
----
-
 ## Build Instructions
 
 Prerequisites: Flutter SDK (`>=3.50`) and Android SDK configured (`flutter doctor` passing).
