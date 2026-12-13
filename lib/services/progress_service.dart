@@ -7,6 +7,8 @@ import '../engines/answer_validator.dart';
 import '../engines/difficulty_manager.dart';
 import '../engines/hint_manager.dart';
 import '../engines/question_manager.dart';
+import '../engines/visual_interaction_engine.dart';
+import '../engines/visual_puzzle_engine.dart';
 import '../models/achievement.dart';
 import '../models/player_progress.dart';
 import '../models/question.dart';
@@ -74,7 +76,7 @@ class ProgressService extends ChangeNotifier {
   Future<Question> ensureMainQuestion() async {
     _syncDateBoundState();
     if (_progress.activeMainQuestion != null) {
-      return _progress.activeMainQuestion!;
+      return VisualPuzzleEngine.sanitize(_progress.activeMainQuestion!);
     }
 
     final completedCurated = <String>[
@@ -82,10 +84,12 @@ class ProgressService extends ChangeNotifier {
       ..._progress.progressFor(PuzzleCategory.lateralThinking).completedCuratedIds,
     ];
 
-    final question = QuestionManager.getForMainLevel(
-      level: _progress.currentLevel,
-      recentQuestionIds: _progress.recentQuestionIds,
-      completedCuratedIds: completedCurated,
+    final question = VisualPuzzleEngine.sanitize(
+      QuestionManager.getForMainLevel(
+        level: _progress.currentLevel,
+        recentQuestionIds: _progress.recentQuestionIds,
+        completedCuratedIds: completedCurated,
+      ),
     );
 
     _progress = _progress.copyWith(
@@ -102,14 +106,16 @@ class ProgressService extends ChangeNotifier {
     _syncDateBoundState();
     final catProg = _progress.progressFor(category);
     if (catProg.activeQuestion != null) {
-      return catProg.activeQuestion!;
+      return VisualPuzzleEngine.sanitize(catProg.activeQuestion!);
     }
 
-    final question = QuestionManager.getForCategoryLevel(
-      category: category,
-      categoryLevel: catProg.categoryLevel,
-      recentQuestionIds: _progress.recentQuestionIds,
-      completedCuratedIds: catProg.completedCuratedIds,
+    final question = VisualPuzzleEngine.sanitize(
+      QuestionManager.getForCategoryLevel(
+        category: category,
+        categoryLevel: catProg.categoryLevel,
+        recentQuestionIds: _progress.recentQuestionIds,
+        completedCuratedIds: catProg.completedCuratedIds,
+      ),
     );
 
     final updatedMap =
@@ -152,6 +158,44 @@ class ProgressService extends ChangeNotifier {
   }) async {
     _syncDateBoundState();
     final validation = AnswerValidator.validate(question, rawInput);
+    return _recordSubmission(
+      mode: mode,
+      question: question,
+      validation: validation,
+      dailyIndex: dailyIndex,
+    );
+  }
+
+  Future<SubmissionResult> submitInteractiveAnswer({
+    required PlayMode mode,
+    required Question question,
+    required InteractiveAnswerState state,
+    int? dailyIndex,
+  }) async {
+    _syncDateBoundState();
+    final interaction = question.interaction;
+    if (interaction == null) {
+      return SubmissionResult(
+        validation: AnswerValidator.validate(question, ''),
+        newlyUnlockedAchievements: const [],
+        wasFirstTry: false,
+      );
+    }
+    final validation = VisualInteractionEngine.validate(interaction, state);
+    return _recordSubmission(
+      mode: mode,
+      question: question,
+      validation: validation,
+      dailyIndex: dailyIndex,
+    );
+  }
+
+  Future<SubmissionResult> _recordSubmission({
+    required PlayMode mode,
+    required Question question,
+    required AnswerValidationResult validation,
+    int? dailyIndex,
+  }) async {
     if (validation.isEmpty) {
       return SubmissionResult(
         validation: validation,

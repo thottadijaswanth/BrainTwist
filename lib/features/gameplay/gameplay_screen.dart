@@ -5,9 +5,12 @@ import '../../app/theme/typography.dart';
 import '../../core/constants/app_constants.dart';
 import '../../engines/difficulty_manager.dart';
 import '../../engines/hint_manager.dart';
+import '../../engines/visual_interaction_engine.dart';
 import '../../models/question.dart';
 import '../../services/feedback_service.dart';
 import '../../services/progress_service.dart';
+import '../../widgets/interactive_puzzle_view.dart';
+import '../../widgets/visual_puzzle_view.dart';
 import '../common/editorial_widgets.dart';
 
 class GameplayScreen extends StatefulWidget {
@@ -33,6 +36,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
   final FocusNode _inputFocusNode = FocusNode();
 
   Question? _question;
+  InteractiveAnswerState? _interactiveState;
   bool _loading = true;
   bool _isSolved = false;
   bool _wasFirstTry = false;
@@ -99,6 +103,9 @@ class _GameplayScreenState extends State<GameplayScreen> {
     if (!mounted) return;
     setState(() {
       _question = q;
+      _interactiveState = q.interaction != null
+          ? VisualInteractionEngine.initialState(q.interaction!)
+          : null;
       _loading = false;
     });
   }
@@ -107,12 +114,23 @@ class _GameplayScreenState extends State<GameplayScreen> {
     final question = _question;
     if (question == null || _isSolved) return;
 
-    final result = await widget.progressService.submitAnswer(
-      mode: widget.mode,
-      question: question,
-      rawInput: _answerController.text,
-      dailyIndex: widget.mode == PlayMode.daily ? _dailyIndex : null,
-    );
+    final SubmissionResult result;
+    if (question.interaction != null) {
+      result = await widget.progressService.submitInteractiveAnswer(
+        mode: widget.mode,
+        question: question,
+        state: _interactiveState ??
+            VisualInteractionEngine.initialState(question.interaction!),
+        dailyIndex: widget.mode == PlayMode.daily ? _dailyIndex : null,
+      );
+    } else {
+      result = await widget.progressService.submitAnswer(
+        mode: widget.mode,
+        question: question,
+        rawInput: _answerController.text,
+        dailyIndex: widget.mode == PlayMode.daily ? _dailyIndex : null,
+      );
+    }
 
     if (!mounted) return;
 
@@ -336,7 +354,11 @@ class _GameplayScreenState extends State<GameplayScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 20),
+
+        // Procedural illustration when present (auto-hides if null/text-only)
+        VisualPuzzleView(question: q),
+        if (q.visual == null) const SizedBox(height: 6),
 
         // Revealed hints (if any)
         AnimatedSize(
@@ -394,32 +416,46 @@ class _GameplayScreenState extends State<GameplayScreen> {
       key: const ValueKey('input_section'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          controller: _answerController,
-          focusNode: _inputFocusNode,
-          keyboardType: isNumeric
-              ? const TextInputType.numberWithOptions(
-                  signed: true,
-                  decimal: true,
-                )
-              : TextInputType.text,
-          textInputAction: TextInputAction.done,
-          autocorrect: !isNumeric,
-          onSubmitted: (_) => _submitAnswer(),
-          onChanged: (_) {
-            if (_inlineFeedback != null) {
-              setState(() => _inlineFeedback = null);
-            }
-          },
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w500,
-            color: p.inkPrimary,
+        if (q.interaction != null)
+          InteractivePuzzleView(
+            spec: q.interaction!,
+            state: _interactiveState ??
+                VisualInteractionEngine.initialState(q.interaction!),
+            enabled: !_isSolved,
+            onChanged: (nextState) {
+              setState(() {
+                _interactiveState = nextState;
+                _inlineFeedback = null;
+              });
+            },
+          )
+        else
+          TextField(
+            controller: _answerController,
+            focusNode: _inputFocusNode,
+            keyboardType: isNumeric
+                ? const TextInputType.numberWithOptions(
+                    signed: true,
+                    decimal: true,
+                  )
+                : TextInputType.text,
+            textInputAction: TextInputAction.done,
+            autocorrect: !isNumeric,
+            onSubmitted: (_) => _submitAnswer(),
+            onChanged: (_) {
+              if (_inlineFeedback != null) {
+                setState(() => _inlineFeedback = null);
+              }
+            },
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w500,
+              color: p.inkPrimary,
+            ),
+            decoration: InputDecoration(
+              hintText: isNumeric ? 'Enter a number...' : 'Type your answer...',
+            ),
           ),
-          decoration: InputDecoration(
-            hintText: isNumeric ? 'Enter a number...' : 'Type your answer...',
-          ),
-        ),
         if (_inlineFeedback != null) ...[
           const SizedBox(height: 12),
           Container(
@@ -488,9 +524,11 @@ class _GameplayScreenState extends State<GameplayScreen> {
         Text(
           hintsRemaining == 0 && canRevealMore
               ? 'Daily hint allowance reached. Resets at midnight.'
-              : isNumeric
-                  ? 'Enter the numerical value and press Submit.'
-                  : 'Short, direct answers work best.',
+              : q.interaction != null
+                  ? 'Complete the interaction above and press Submit.'
+                  : isNumeric
+                      ? 'Enter the numerical value and press Submit.'
+                      : 'Short, direct answers work best.',
           style: BrainTypography.caption(p.inkMuted),
         ),
       ],

@@ -1,3 +1,6 @@
+import 'interaction_spec.dart';
+import 'visual_spec.dart';
+
 enum PuzzleCategory {
   trickyQuestions,
   mathematicalPuzzles,
@@ -110,6 +113,8 @@ class Question {
     required this.explanation,
     required this.source,
     this.generationMetadata,
+    this.visual,
+    this.interaction,
   });
 
   final String id;
@@ -124,8 +129,36 @@ class Question {
   final String explanation;
   final QuestionSource source;
   final Map<String, dynamic>? generationMetadata;
+  final VisualSpec? visual;
+  final InteractionSpec? interaction;
+
+  bool get isInteractive => interaction != null;
 
   String hintAt(int level) => level <= 1 ? hint1 : hint2;
+
+  Question copyWith({
+    VisualSpec? visual,
+    bool clearVisual = false,
+    InteractionSpec? interaction,
+    bool clearInteraction = false,
+  }) {
+    return Question(
+      id: id,
+      category: category,
+      prompt: prompt,
+      difficulty: difficulty,
+      correctAnswer: correctAnswer,
+      acceptedAnswers: acceptedAnswers,
+      inputType: inputType,
+      hint1: hint1,
+      hint2: hint2,
+      explanation: explanation,
+      source: source,
+      generationMetadata: generationMetadata,
+      visual: clearVisual ? null : (visual ?? this.visual),
+      interaction: clearInteraction ? null : (interaction ?? this.interaction),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -141,6 +174,8 @@ class Question {
         'source': source.name,
         if (generationMetadata != null)
           'generationMetadata': generationMetadata,
+        if (visual != null) 'visual': visual!.toJson(),
+        if (interaction != null) 'interaction': interaction!.toJson(),
       };
 
   factory Question.fromJson(Map<String, dynamic> json) {
@@ -164,6 +199,13 @@ class Question {
           : QuestionSource.curated,
       generationMetadata:
           json['generationMetadata'] as Map<String, dynamic>?,
+      visual: json['visual'] is Map<String, dynamic>
+          ? VisualSpec.fromJson(json['visual'] as Map<String, dynamic>)
+          : null,
+      interaction: json['interaction'] is Map<String, dynamic>
+          ? InteractionSpec.fromJson(
+              json['interaction'] as Map<String, dynamic>)
+          : null,
     );
   }
 }

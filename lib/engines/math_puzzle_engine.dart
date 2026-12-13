@@ -2,6 +2,9 @@ import 'dart:math';
 
 import '../core/constants/app_constants.dart';
 import '../models/question.dart';
+import '../models/visual_element.dart';
+import '../models/visual_spec.dart';
+import 'visual_puzzle_engine.dart';
 
 class MathPuzzleEngine {
   MathPuzzleEngine._();
@@ -23,7 +26,7 @@ class MathPuzzleEngine {
         seed: seed,
       );
       if (isValidMathQuestion(candidate)) {
-        return candidate;
+        return VisualPuzzleEngine.sanitize(candidate);
       }
     }
 
@@ -57,27 +60,31 @@ class MathPuzzleEngine {
         return _beginnerNumberMachine(rng, id, seed);
 
       case DifficultyStage.easy:
-        final variant = rng.nextInt(3);
+        final variant = rng.nextInt(4);
         if (variant == 0) return _easyCustomPlusOperator(rng, id, seed);
         if (variant == 1) return _easySumDifference(rng, id, seed);
+        if (variant == 2) return _easyNumberGrid3x3(rng, id, seed);
         return _easyAgeRatio(rng, id, seed);
 
       case DifficultyStage.medium:
-        final variant = rng.nextInt(3);
+        final variant = rng.nextInt(4);
         if (variant == 0) return _mediumSymbolWeights(rng, id, seed);
         if (variant == 1) return _mediumReverseOperations(rng, id, seed);
+        if (variant == 2) return _mediumGeometricArea(rng, id, seed);
         return _mediumTwoDigitFunction(rng, id, seed);
 
       case DifficultyStage.hard:
-        final variant = rng.nextInt(3);
+        final variant = rng.nextInt(4);
         if (variant == 0) return _hardThreeEquationSum(rng, id, seed);
         if (variant == 1) return _hardSquareOperator(rng, id, seed);
+        if (variant == 2) return _hardBalanceEquation(rng, id, seed);
         return _hardRemainderRiddle(rng, id, seed);
 
       case DifficultyStage.expert:
-        final variant = rng.nextInt(3);
+        final variant = rng.nextInt(4);
         if (variant == 0) return _expertSumProductSquares(rng, id, seed);
         if (variant == 1) return _expertNestedOperator(rng, id, seed);
+        if (variant == 2) return _expertMatrixPattern(rng, id, seed);
         return _expertConsecutiveProduct(rng, id, seed);
 
       case DifficultyStage.master:
@@ -98,6 +105,7 @@ class MathPuzzleEngine {
     required String explanation,
     required String template,
     required int seed,
+    VisualSpec? visual,
   }) {
     final ansStr = answer.toString();
     return Question(
@@ -112,6 +120,7 @@ class MathPuzzleEngine {
       hint2: hint2,
       explanation: explanation,
       source: QuestionSource.generated,
+      visual: visual,
       generationMetadata: {
         'seed': seed,
         'template': template,
@@ -209,6 +218,15 @@ class MathPuzzleEngine {
           'Reversing the steps: ($out − $add) ÷ $mult = ${out - add} ÷ $mult = $x.',
       template: 'b_machine',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.numberMachine,
+        aspectRatio: 2.9,
+        caption: 'Input → Operations → Output',
+        metadata: {
+          'steps': ['?', '×$mult', '+$add', '$out'],
+        },
+      ),
     );
   }
 
@@ -322,6 +340,44 @@ class MathPuzzleEngine {
     );
   }
 
+  static Question _easyNumberGrid3x3(Random rng, String id, int seed) {
+    final base = 1 + rng.nextInt(6);
+    final colStep = 1 + rng.nextInt(4);
+    final rowStep = colStep * 3 + rng.nextInt(3);
+    final missingRow = 1 + rng.nextInt(2);
+    final missingCol = 1 + rng.nextInt(2);
+
+    int cellVal(int r, int c) => base + r * rowStep + c * colStep;
+    final answer = cellVal(missingRow, missingCol);
+
+    final cells = List.generate(3, (r) {
+      return List<String?>.generate(3, (c) {
+        if (r == missingRow && c == missingCol) return null;
+        return cellVal(r, c).toString();
+      });
+    });
+
+    return _build(
+      id: id,
+      difficulty: DifficultyStage.easy,
+      prompt: 'Find the missing number in the 3×3 grid.',
+      answer: answer,
+      hint1: 'Check how much numbers increase as you move left to right in each row.',
+      hint2: 'Every row increases by +$colStep across columns, and every column increases by +$rowStep downward.',
+      explanation:
+          'Each column adds +$colStep horizontally and each row adds +$rowStep vertically. Using row ${missingRow + 1}: ${cellVal(missingRow, missingCol - 1)} + $colStep = $answer.',
+      template: 'e_number_grid_3x3',
+      seed: seed,
+      visual: VisualSpec(
+        type: VisualType.numberGrid,
+        rows: 3,
+        columns: 3,
+        gridCells: cells,
+        aspectRatio: 1.45,
+      ),
+    );
+  }
+
   // ---------------- MEDIUM ----------------
 
   static Question _mediumSymbolWeights(Random rng, String id, int seed) {
@@ -345,6 +401,108 @@ class MathPuzzleEngine {
           'Adding both equations gives 3▲ + 3● = ${eq1 + eq2}, so ▲ + ● = ${triangle + circle}. Comparing with the first equation gives ▲ = $triangle and ● = $circle.',
       template: 'm_symbol_weights',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.equations,
+        aspectRatio: 2.2,
+        equations: [
+          VisualEquationRow(terms: [
+            const VisualEquationTerm(
+              element: VisualElement(
+                id: 'r1_t1',
+                kind: VisualElementKind.triangle,
+                filled: true,
+                colorRole: VisualColorRole.accent,
+              ),
+            ),
+            const VisualEquationTerm(text: '+'),
+            const VisualEquationTerm(
+              element: VisualElement(
+                id: 'r1_t2',
+                kind: VisualElementKind.triangle,
+                filled: true,
+                colorRole: VisualColorRole.accent,
+              ),
+            ),
+            const VisualEquationTerm(text: '+'),
+            const VisualEquationTerm(
+              element: VisualElement(
+                id: 'r1_c1',
+                kind: VisualElementKind.circle,
+                filled: true,
+              ),
+            ),
+            const VisualEquationTerm(text: '='),
+            VisualEquationTerm(text: '$eq1'),
+          ]),
+          VisualEquationRow(terms: [
+            const VisualEquationTerm(
+              element: VisualElement(
+                id: 'r2_t1',
+                kind: VisualElementKind.triangle,
+                filled: true,
+                colorRole: VisualColorRole.accent,
+              ),
+            ),
+            const VisualEquationTerm(text: '+'),
+            const VisualEquationTerm(
+              element: VisualElement(
+                id: 'r2_c1',
+                kind: VisualElementKind.circle,
+                filled: true,
+              ),
+            ),
+            const VisualEquationTerm(text: '+'),
+            const VisualEquationTerm(
+              element: VisualElement(
+                id: 'r2_c2',
+                kind: VisualElementKind.circle,
+                filled: true,
+              ),
+            ),
+            const VisualEquationTerm(text: '='),
+            VisualEquationTerm(text: '$eq2'),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  static Question _mediumGeometricArea(Random rng, String id, int seed) {
+    final cols = 3 + rng.nextInt(4);
+    final rows = 2 + rng.nextInt(3);
+    final askPerimeter = rng.nextBool();
+    final answer = askPerimeter ? 2 * (cols + rows) : cols * rows;
+
+    return _build(
+      id: id,
+      difficulty: DifficultyStage.medium,
+      prompt: askPerimeter
+          ? 'The rectangle below is built from $cols × $rows unit squares (side length 1 each). What is its outer perimeter?'
+          : 'A rectangle is $cols units wide and $rows units tall. How many 1×1 unit squares fit inside it?',
+      answer: answer,
+      hint1: askPerimeter
+          ? 'Add all four outer sides of the rectangle.'
+          : 'Count the squares in one row, then multiply by the number of rows.',
+      hint2: askPerimeter
+          ? 'Perimeter = 2 × ($cols + $rows).'
+          : 'Area = $cols × $rows.',
+      explanation: askPerimeter
+          ? 'Outer perimeter = 2 × ($cols + $rows) = $answer units.'
+          : 'The grid contains $rows rows of $cols unit squares: $cols × $rows = $answer squares.',
+      template: 'm_geom_grid',
+      seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.geometricArea,
+        aspectRatio: 1.8,
+        metadata: {
+          'cols': cols,
+          'rows': rows,
+          'widthLabel': '$cols',
+          'heightLabel': '$rows',
+        },
+      ),
     );
   }
 
@@ -517,6 +675,74 @@ class MathPuzzleEngine {
           '$answer ÷ $d1 gives remainder ${answer % d1}, and $answer ÷ $d2 gives remainder ${answer % d2}. No smaller positive integer satisfies both.',
       template: 'h_remainder',
       seed: seed,
+    );
+  }
+
+  static Question _hardBalanceEquation(Random rng, String id, int seed) {
+    final x = 4 + rng.nextInt(12);
+    final mult = 2 + rng.nextInt(4);
+    final offset = 3 + rng.nextInt(11);
+    final total = mult * x + offset;
+
+    return _build(
+      id: id,
+      difficulty: DifficultyStage.hard,
+      prompt:
+          'The balance scale below is perfectly level. What whole number does X represent?',
+      answer: x,
+      hint1: 'Both pans have equal total value.',
+      hint2: 'Subtract $offset from both sides, then divide by $mult.',
+      explanation:
+          '${mult}X + $offset = $total gives ${mult}X = ${total - offset}, so X = $x.',
+      template: 'h_balance_scale',
+      seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.balanceScale,
+        aspectRatio: 2.1,
+        metadata: {
+          'left': '${mult}X + $offset',
+          'right': '$total',
+        },
+      ),
+    );
+  }
+
+  static Question _expertMatrixPattern(Random rng, String id, int seed) {
+    final r1a = 2 + rng.nextInt(5);
+    final r1b = 3 + rng.nextInt(5);
+    final r2a = 4 + rng.nextInt(5);
+    final r2b = 2 + rng.nextInt(6);
+    final r3a = 5 + rng.nextInt(5);
+    final r3b = 4 + rng.nextInt(5);
+    final c = 1 + rng.nextInt(4);
+
+    int evalRow(int a, int b) => a * b + c;
+    final answer = evalRow(r3a, r3b);
+
+    return _build(
+      id: id,
+      difficulty: DifficultyStage.expert,
+      prompt:
+          'Each row in the 3×3 grid follows the same arithmetic rule from left to right. Find the missing number.',
+      answer: answer,
+      hint1: 'Multiply the first two numbers in each row and compare with the third.',
+      hint2: 'In each row: (Column 1 × Column 2) + constant = Column 3.',
+      explanation:
+          'Every row satisfies (Col 1 × Col 2) + $c = Col 3. For row 3: ($r3a × $r3b) + $c = ${r3a * r3b} + $c = $answer.',
+      template: 'x_matrix_pattern',
+      seed: seed,
+      visual: VisualSpec(
+        type: VisualType.numberGrid,
+        rows: 3,
+        columns: 3,
+        aspectRatio: 1.45,
+        gridCells: [
+          ['$r1a', '$r1b', '${evalRow(r1a, r1b)}'],
+          ['$r2a', '$r2b', '${evalRow(r2a, r2b)}'],
+          ['$r3a', '$r3b', null],
+        ],
+      ),
     );
   }
 

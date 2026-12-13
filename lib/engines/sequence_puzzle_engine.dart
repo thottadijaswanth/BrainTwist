@@ -1,7 +1,11 @@
 import 'dart:math';
 
 import '../core/constants/app_constants.dart';
+import '../models/interaction_spec.dart';
 import '../models/question.dart';
+import '../models/visual_element.dart';
+import '../models/visual_spec.dart';
+import 'visual_puzzle_engine.dart';
 
 class SequencePuzzleEngine {
   SequencePuzzleEngine._();
@@ -46,7 +50,7 @@ class SequencePuzzleEngine {
         seed: seed,
       );
       if (candidate != null) {
-        return candidate;
+        return VisualPuzzleEngine.sanitize(candidate);
       }
     }
 
@@ -81,21 +85,24 @@ class SequencePuzzleEngine {
   }) {
     switch (difficulty) {
       case DifficultyStage.beginner:
-        final v = rng.nextInt(3);
+        final v = rng.nextInt(4);
         if (v == 0) return _beginnerArithmetic(rng, id, seed);
         if (v == 1) return _beginnerGeometric(rng, id, seed);
+        if (v == 2) return _beginnerShapeCycle(rng, id, seed);
         return _beginnerDecreasing(rng, id, seed);
 
       case DifficultyStage.easy:
-        final v = rng.nextInt(3);
+        final v = rng.nextInt(4);
         if (v == 0) return _easySquares(rng, id, seed);
         if (v == 1) return _easyIncreasingDiff(rng, id, seed);
+        if (v == 2) return _easyRotatingShape(rng, id, seed);
         return _easyAlternatingAddSub(rng, id, seed);
 
       case DifficultyStage.medium:
-        final v = rng.nextInt(3);
+        final v = rng.nextInt(4);
         if (v == 0) return _mediumFibonacci(rng, id, seed);
         if (v == 1) return _mediumPronic(rng, id, seed);
+        if (v == 2) return _mediumPolygonSides(rng, id, seed);
         return _mediumMultiplyAdd(rng, id, seed);
 
       case DifficultyStage.hard:
@@ -130,12 +137,15 @@ class SequencePuzzleEngine {
     required int seed,
   }) {
     if (!isValidTerms(terms, answer)) return null;
-    final formatted = '${terms.join(', ')}, ?';
     final ansStr = answer.toString();
+    final nodes = <VisualSequenceNode>[
+      for (final t in terms) VisualSequenceNode(text: '$t'),
+      const VisualSequenceNode(text: '?', isMissing: true),
+    ];
     return Question(
       id: id,
       category: PuzzleCategory.sequencePuzzles,
-      prompt: 'What number completes the sequence?\n$formatted',
+      prompt: 'What number completes the sequence?',
       difficulty: difficulty,
       correctAnswer: ansStr,
       acceptedAnswers: [ansStr],
@@ -144,10 +154,259 @@ class SequencePuzzleEngine {
       hint2: hint2,
       explanation: explanation,
       source: QuestionSource.generated,
+      visual: VisualSpec(
+        type: VisualType.sequenceDiagram,
+        sequenceNodes: nodes,
+        aspectRatio: terms.length > 5 ? 2.15 : 2.9,
+      ),
       generationMetadata: {
         'seed': seed,
         'template': template,
         'terms': terms,
+        'version': AppConstants.questionBankVersion,
+      },
+    );
+  }
+
+  static Question _beginnerShapeCycle(Random rng, String id, int seed) {
+    final threeCycle = rng.nextBool();
+    final shapes = threeCycle
+        ? [
+            (VisualElementKind.circle, 'Circle'),
+            (VisualElementKind.square, 'Square'),
+            (VisualElementKind.triangle, 'Triangle'),
+          ]
+        : [
+            (VisualElementKind.circle, 'Circle'),
+            (VisualElementKind.square, 'Square'),
+          ];
+    final seqLen = threeCycle ? 5 : 4;
+    final nodes = <VisualSequenceNode>[];
+    for (var i = 0; i < seqLen; i++) {
+      final s = shapes[i % shapes.length];
+      nodes.add(
+        VisualSequenceNode(
+          element: VisualElement(
+            id: 'seq_s_$i',
+            kind: s.$1,
+            filled: i.isEven,
+            colorRole: i.isEven ? VisualColorRole.accent : VisualColorRole.ink,
+          ),
+        ),
+      );
+    }
+    nodes.add(const VisualSequenceNode(text: '?', isMissing: true));
+
+    final nextIdx = seqLen % shapes.length;
+    final nextShape = shapes[nextIdx];
+    final nextFilled = seqLen.isEven;
+
+    final options = <InteractionItem>[
+      InteractionItem(
+        id: 'opt_circle_fill',
+        label: 'Filled Circle',
+        element: const VisualElement(
+          id: 'opt_cf',
+          kind: VisualElementKind.circle,
+          filled: true,
+          colorRole: VisualColorRole.accent,
+        ),
+      ),
+      InteractionItem(
+        id: 'opt_square_out',
+        label: 'Outline Square',
+        element: const VisualElement(
+          id: 'opt_so',
+          kind: VisualElementKind.square,
+          filled: false,
+          colorRole: VisualColorRole.ink,
+        ),
+      ),
+      InteractionItem(
+        id: 'opt_triangle_fill',
+        label: 'Filled Triangle',
+        element: const VisualElement(
+          id: 'opt_tf',
+          kind: VisualElementKind.triangle,
+          filled: true,
+          colorRole: VisualColorRole.accent,
+        ),
+      ),
+      InteractionItem(
+        id: 'opt_triangle_out',
+        label: 'Outline Triangle',
+        element: const VisualElement(
+          id: 'opt_to',
+          kind: VisualElementKind.triangle,
+          filled: false,
+          colorRole: VisualColorRole.ink,
+        ),
+      ),
+    ];
+
+    final correctId = threeCycle
+        ? 'opt_triangle_out'
+        : 'opt_circle_fill';
+
+    // Ensure matching option is accurate for both cycles:
+    final _ = nextFilled;
+    final correctLabel = threeCycle ? 'Outline Triangle' : 'Filled Circle';
+
+    return Question(
+      id: id,
+      category: PuzzleCategory.sequencePuzzles,
+      prompt: 'Which shape completes the visual pattern?',
+      difficulty: DifficultyStage.beginner,
+      correctAnswer: correctLabel,
+      acceptedAnswers: [correctLabel, nextShape.$2],
+      inputType: AnswerInputType.text,
+      hint1: 'Watch both the shape order and whether each shape is filled or outlined.',
+      hint2: threeCycle
+          ? 'The sequence repeats Circle, Square, Triangle while alternating filled and outline.'
+          : 'It alternates between Filled Circle and Outline Square.',
+      explanation: threeCycle
+          ? 'The 3-shape cycle (Circle, Square, Triangle) and filled/outline alternation give an Outline Triangle next.'
+          : 'The pattern alternates Filled Circle and Outline Square, so Filled Circle comes next.',
+      source: QuestionSource.generated,
+      visual: VisualSpec(
+        type: VisualType.sequenceDiagram,
+        sequenceNodes: nodes,
+        aspectRatio: seqLen > 4 ? 2.15 : 2.9,
+      ),
+      interaction: InteractionSpec(
+        type: InteractionType.selectOne,
+        instruction: 'Tap the shape that belongs in the ? slot.',
+        items: options,
+        correctAnswerIds: [correctId],
+      ),
+      generationMetadata: {
+        'seed': seed,
+        'template': 'b_shape_cycle',
+        'version': AppConstants.questionBankVersion,
+      },
+    );
+  }
+
+  static Question _easyRotatingShape(Random rng, String id, int seed) {
+    final cw = rng.nextBool();
+    final step = cw ? 90.0 : -90.0;
+    final startAngle = (rng.nextInt(4) * 90).toDouble();
+    final nodes = <VisualSequenceNode>[];
+    for (var i = 0; i < 4; i++) {
+      final angle = (startAngle + i * step) % 360;
+      nodes.add(
+        VisualSequenceNode(
+          element: VisualElement(
+            id: 'rot_$i',
+            kind: VisualElementKind.arrow,
+            rotationDegrees: angle,
+            colorRole: VisualColorRole.ink,
+          ),
+        ),
+      );
+    }
+    nodes.add(const VisualSequenceNode(text: '?', isMissing: true));
+    final expectedAngle = ((startAngle + 4 * step) % 360 + 360) % 360;
+
+    String angleName(double deg) {
+      final norm = ((deg % 360) + 360) % 360;
+      if (norm == 0) return 'Right (→)';
+      if (norm == 90) return 'Down (↓)';
+      if (norm == 180) return 'Left (←)';
+      return 'Up (↑)';
+    }
+
+    final options = [
+      for (final deg in [0.0, 90.0, 180.0, 270.0])
+        InteractionItem(
+          id: 'rot_opt_${deg.toInt()}',
+          label: angleName(deg),
+          element: VisualElement(
+            id: 'rot_el_${deg.toInt()}',
+            kind: VisualElementKind.arrow,
+            rotationDegrees: deg,
+            colorRole: VisualColorRole.accent,
+          ),
+        ),
+    ];
+
+    final correctId = 'rot_opt_${expectedAngle.toInt()}';
+    return Question(
+      id: id,
+      category: PuzzleCategory.sequencePuzzles,
+      prompt: 'Which arrow direction comes next in the rotation sequence?',
+      difficulty: DifficultyStage.easy,
+      correctAnswer: angleName(expectedAngle),
+      acceptedAnswers: [angleName(expectedAngle)],
+      inputType: AnswerInputType.text,
+      hint1: 'Follow how the arrow turns from one box to the next.',
+      hint2: cw
+          ? 'The arrow rotates 90° clockwise each step.'
+          : 'The arrow rotates 90° counter-clockwise each step.',
+      explanation:
+          'Rotating 90° ${cw ? 'clockwise' : 'counter-clockwise'} at each step returns the arrow to ${angleName(expectedAngle)}.',
+      source: QuestionSource.generated,
+      visual: VisualSpec(
+        type: VisualType.sequenceDiagram,
+        sequenceNodes: nodes,
+        aspectRatio: 2.9,
+      ),
+      interaction: InteractionSpec(
+        type: InteractionType.selectOne,
+        instruction: 'Tap the arrow orientation that comes next.',
+        items: options,
+        correctAnswerIds: [correctId],
+      ),
+      generationMetadata: {
+        'seed': seed,
+        'template': 'e_rotating_arrow',
+        'version': AppConstants.questionBankVersion,
+      },
+    );
+  }
+
+  static Question _mediumPolygonSides(Random rng, String id, int seed) {
+    final shapes = [
+      VisualElementKind.triangle,
+      VisualElementKind.square,
+      VisualElementKind.pentagon,
+      VisualElementKind.hexagon,
+    ];
+    const answer = 7;
+    final nodes = [
+      for (var i = 0; i < shapes.length; i++)
+        VisualSequenceNode(
+          element: VisualElement(
+            id: 'poly_$i',
+            kind: shapes[i],
+            colorRole: i == 0 ? VisualColorRole.accent : VisualColorRole.ink,
+          ),
+        ),
+      const VisualSequenceNode(text: '?', isMissing: true),
+    ];
+
+    return Question(
+      id: id,
+      category: PuzzleCategory.sequencePuzzles,
+      prompt:
+          'How many straight sides would the next polygon in this sequence have?',
+      difficulty: DifficultyStage.medium,
+      correctAnswer: '$answer',
+      acceptedAnswers: const ['$answer', 'seven'],
+      inputType: AnswerInputType.numeric,
+      hint1: 'Count the number of sides on each polygon from left to right.',
+      hint2: 'The side counts increase by 1 each step: 3, 4, 5, 6...',
+      explanation:
+          'Side counts follow 3 (triangle), 4 (square), 5 (pentagon), 6 (hexagon), so the next polygon has 7 sides (a heptagon).',
+      source: QuestionSource.generated,
+      visual: VisualSpec(
+        type: VisualType.sequenceDiagram,
+        sequenceNodes: nodes,
+        aspectRatio: 2.9,
+      ),
+      generationMetadata: {
+        'seed': seed,
+        'template': 'm_polygon_sides',
         'version': AppConstants.questionBankVersion,
       },
     );

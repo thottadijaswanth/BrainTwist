@@ -5,6 +5,7 @@ import 'package:braintwist/engines/difficulty_manager.dart';
 import 'package:braintwist/engines/math_puzzle_engine.dart';
 import 'package:braintwist/engines/question_manager.dart';
 import 'package:braintwist/engines/sequence_puzzle_engine.dart';
+import 'package:braintwist/engines/visual_puzzle_engine.dart';
 import 'package:braintwist/models/question.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,8 +15,8 @@ void main() {
       final allCurated = [...trickyQuestionBank, ...lateralQuestionBank];
       final ids = allCurated.map((q) => q.id).toSet();
       expect(ids.length, allCurated.length);
-      expect(trickyQuestionBank.length, 48);
-      expect(lateralQuestionBank.length, 48);
+      expect(trickyQuestionBank.length, 54);
+      expect(lateralQuestionBank.length, 52);
 
       for (final stage in DifficultyStage.values) {
         expect(
@@ -36,15 +37,20 @@ void main() {
         expect(q.hint2.trim(), isNotEmpty, reason: q.id);
         expect(q.explanation.trim(), isNotEmpty, reason: q.id);
         expect(q.acceptedAnswers, isNotEmpty, reason: q.id);
+        expect(VisualPuzzleEngine.isValid(q), isTrue,
+            reason: '${q.id} visual/interaction failed validation');
 
-        final canonical = AnswerValidator.validate(q, q.correctAnswer);
-        expect(canonical.isCorrect, isTrue,
-            reason: '${q.id} canonical "${q.correctAnswer}" failed validation');
+        if (!q.isInteractive) {
+          final canonical = AnswerValidator.validate(q, q.correctAnswer);
+          expect(canonical.isCorrect, isTrue,
+              reason:
+                  '${q.id} canonical "${q.correctAnswer}" failed validation');
 
-        for (final alt in q.acceptedAnswers) {
-          final res = AnswerValidator.validate(q, alt);
-          expect(res.isCorrect, isTrue,
-              reason: '${q.id} accepted "$alt" failed validation');
+          for (final alt in q.acceptedAnswers) {
+            final res = AnswerValidator.validate(q, alt);
+            expect(res.isCorrect, isTrue,
+                reason: '${q.id} accepted "$alt" failed validation');
+          }
         }
       }
     });
@@ -110,16 +116,29 @@ void main() {
 
           expect(q1.category, PuzzleCategory.sequencePuzzles);
           expect(q1.source, QuestionSource.generated);
-          expect(q1.inputType, AnswerInputType.numeric);
+          expect(VisualPuzzleEngine.isValid(q1), isTrue);
+          expect(q1.visual, isNotNull);
           expect(q1.prompt, q2.prompt);
           expect(q1.correctAnswer, q2.correctAnswer);
           expect(q1.explanation, q2.explanation);
-          expect(int.tryParse(q1.correctAnswer), isNotNull);
 
-          final terms = q1.generationMetadata?['terms'] as List<dynamic>;
-          expect(terms.length, greaterThanOrEqualTo(5));
-          expect(terms.toSet().length, greaterThan(1));
-          expect(AnswerValidator.validate(q1, q1.correctAnswer).isCorrect, isTrue);
+          if (!q1.isInteractive) {
+            expect(q1.inputType, AnswerInputType.numeric);
+            expect(int.tryParse(q1.correctAnswer), isNotNull);
+            expect(AnswerValidator.validate(q1, q1.correctAnswer).isCorrect, isTrue);
+
+            final metaTerms = q1.generationMetadata?['terms'];
+            if (metaTerms is List<dynamic>) {
+              expect(metaTerms.length, greaterThanOrEqualTo(5));
+              expect(metaTerms.toSet().length, greaterThan(1));
+              expect(
+                q1.visual!.sequenceNodes!.length,
+                metaTerms.length + 1,
+              );
+            }
+          } else {
+            expect(q1.interaction!.items.length, greaterThanOrEqualTo(3));
+          }
         }
       }
     });

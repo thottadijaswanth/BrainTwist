@@ -1,4 +1,7 @@
+import '../../models/interaction_spec.dart';
 import '../../models/question.dart';
+import '../../models/visual_element.dart';
+import '../../models/visual_spec.dart';
 
 const List<Question> lateralQuestionBank = [
   // ======================== BEGINNER (8) ========================
@@ -30,6 +33,13 @@ const List<Question> lateralQuestionBank = [
     explanation:
         'He took two apples for himself, so he has two apples (and one remains on the table).',
     source: QuestionSource.curated,
+    visual: VisualSpec(
+      type: VisualType.objectArrangement,
+      sceneKey: 'apples_on_table',
+      expectedCount: 3,
+      aspectRatio: 2.0,
+      caption: '3 apples on the table',
+    ),
   ),
   Question(
     id: 'lateral_003',
@@ -280,6 +290,11 @@ const List<Question> lateralQuestionBank = [
     explanation:
         'He is short (or a child) and can only reach up to button 7 — except on rainy days, when he uses his umbrella to press button 12.',
     source: QuestionSource.curated,
+    visual: VisualSpec(
+      type: VisualType.sceneIllustration,
+      sceneKey: 'elevator_floors',
+      aspectRatio: 1.7,
+    ),
   ),
   Question(
     id: 'lateral_018',
@@ -452,6 +467,11 @@ const List<Question> lateralQuestionBank = [
     explanation:
         'Turn switch 1 on for 5 minutes, then turn it off and turn switch 2 on. Enter the room: if the bulb is lit, it is switch 2; if off and warm, switch 1; if off and cold, switch 3.',
     source: QuestionSource.curated,
+    visual: VisualSpec(
+      type: VisualType.sceneIllustration,
+      sceneKey: 'three_switches_room',
+      aspectRatio: 2.1,
+    ),
   ),
   Question(
     id: 'lateral_027',
@@ -600,6 +620,11 @@ const List<Question> lateralQuestionBank = [
     explanation:
         'Both jars end with exactly 1 liter. Whatever volume of wine is missing from Jar B must sit in Jar A, and the exact same volume of water had to take its place in Jar B — so they are equal.',
     source: QuestionSource.curated,
+    visual: VisualSpec(
+      type: VisualType.objectComparison,
+      sceneKey: 'two_jars_volume',
+      aspectRatio: 2.0,
+    ),
   ),
   Question(
     id: 'lateral_034',
@@ -634,6 +659,21 @@ const List<Question> lateralQuestionBank = [
     explanation:
         'Pick from the box labeled "Mixed". Because its label is wrong, it cannot be mixed — if you pull an apple, it must be Apples; then "Oranges" (which cannot be Oranges or Apples) must be Mixed, leaving the third as Oranges.',
     source: QuestionSource.curated,
+    visual: VisualSpec(
+      type: VisualType.objectArrangement,
+      aspectRatio: 2.2,
+      caption: 'Every box label is guaranteed wrong',
+      elements: [
+        VisualElement(id: 'box_a', kind: VisualElementKind.box, label: 'Apples'),
+        VisualElement(id: 'box_o', kind: VisualElementKind.box, label: 'Oranges'),
+        VisualElement(
+          id: 'box_m',
+          kind: VisualElementKind.box,
+          label: 'Mixed',
+          colorRole: VisualColorRole.accent,
+        ),
+      ],
+    ),
   ),
   Question(
     id: 'lateral_036',
@@ -752,6 +792,11 @@ const List<Question> lateralQuestionBank = [
     explanation:
         '1 & 2 cross (2m); 1 returns (1m); 5 & 10 cross together (10m); 2 returns (2m); 1 & 2 cross again (2m). Total: 2 + 1 + 10 + 2 + 2 = 17 minutes.',
     source: QuestionSource.curated,
+    visual: VisualSpec(
+      type: VisualType.sceneIllustration,
+      sceneKey: 'bridge_flashlight',
+      aspectRatio: 2.2,
+    ),
   ),
   Question(
     id: 'lateral_042',
@@ -766,6 +811,15 @@ const List<Question> lateralQuestionBank = [
     explanation:
         'Weigh 3 vs 3 first. If they balance, the light coin is in the remaining 2 (1 more weighing). If one side is lighter, weigh 1 vs 1 from those 3 — guaranteed in 2 weighings.',
     source: QuestionSource.curated,
+    visual: VisualSpec(
+      type: VisualType.objectArrangement,
+      aspectRatio: 2.2,
+      caption: '8 coins (1 lighter) + two-pan scale',
+      elements: [
+        VisualElement(id: 'scale_1', kind: VisualElementKind.scale, label: 'Balance'),
+        VisualElement(id: 'coin_1', kind: VisualElementKind.coin, label: '8 Coins'),
+      ],
+    ),
   ),
   Question(
     id: 'lateral_043',
@@ -850,5 +904,210 @@ const List<Question> lateralQuestionBank = [
     explanation:
         'Unfolding two adjacent 1×1 faces makes a flat 2×1 rectangle. The straight diagonal across it has length √(2² + 1²) = √5 meters, so the squared length is 5.',
     source: QuestionSource.curated,
+    visual: VisualSpec(
+      type: VisualType.sceneIllustration,
+      sceneKey: 'cube_path',
+      aspectRatio: 1.9,
+    ),
+  ),
+
+  // ======================== INTERACTIVE LATERAL PUZZLES (4) ========================
+  Question(
+    id: 'lateral_049',
+    category: PuzzleCategory.lateralThinking,
+    prompt:
+        'All three sealed boxes below are guaranteed to be MISLABELED. You may sample ONE fruit from ONE box without looking inside. Tap the box you should pick from to relabel all three correctly.',
+    difficulty: DifficultyStage.easy,
+    correctAnswer: 'Box "Mixed"',
+    acceptedAnswers: ['mixed', 'box mixed'],
+    inputType: AnswerInputType.text,
+    hint1: 'Because every label is wrong, one box cannot contain a mix of both fruits.',
+    hint2: 'Sampling a single fruit from "Mixed" proves its entire true contents.',
+    explanation:
+        'The box labeled "Mixed" cannot actually be mixed — so pulling one apple proves it is Apples, forcing "Oranges" to be Mixed and "Apples" to be Oranges.',
+    source: QuestionSource.curated,
+    interaction: InteractionSpec(
+      type: InteractionType.selectOne,
+      instruction: 'Tap the single mislabeled box to sample first.',
+      items: [
+        InteractionItem(
+          id: 'box_apples',
+          label: 'Box "Apples"',
+          element: VisualElement(id: 'ba', kind: VisualElementKind.box),
+        ),
+        InteractionItem(
+          id: 'box_oranges',
+          label: 'Box "Oranges"',
+          element: VisualElement(id: 'bo', kind: VisualElementKind.box),
+        ),
+        InteractionItem(
+          id: 'box_mixed',
+          label: 'Box "Mixed"',
+          element: VisualElement(
+            id: 'bm',
+            kind: VisualElementKind.box,
+            colorRole: VisualColorRole.accent,
+          ),
+        ),
+      ],
+      correctAnswerIds: ['box_mixed'],
+    ),
+  ),
+  Question(
+    id: 'lateral_050',
+    category: PuzzleCategory.lateralThinking,
+    prompt:
+        'Three switches outside a closed room control one incandescent bulb inside. You turn Switch 1 ON for 5 minutes then turn it OFF, turn Switch 2 ON, and enter to find the bulb OFF and WARM. Tap the switch that controls the bulb.',
+    difficulty: DifficultyStage.medium,
+    correctAnswer: 'Switch 1',
+    acceptedAnswers: ['switch 1', '1'],
+    inputType: AnswerInputType.text,
+    hint1: 'Light is gone as soon as a switch turns off, but heat lingers.',
+    hint2: 'Which switch had been ON earlier before being turned OFF?',
+    explanation:
+        'Because the bulb is off yet warm, it must have been powered on earlier and switched off right before entering — Switch 1.',
+    source: QuestionSource.curated,
+    interaction: InteractionSpec(
+      type: InteractionType.selectOne,
+      instruction: 'Tap the switch that controls the warm unlit bulb.',
+      items: [
+        InteractionItem(
+          id: 'sw_1',
+          label: 'Switch 1',
+          sublabel: 'On 5m, then Off',
+          element: VisualElement(
+            id: 's1',
+            kind: VisualElementKind.switchControl,
+            filled: false,
+          ),
+        ),
+        InteractionItem(
+          id: 'sw_2',
+          label: 'Switch 2',
+          sublabel: 'Currently On',
+          element: VisualElement(
+            id: 's2',
+            kind: VisualElementKind.switchControl,
+            filled: true,
+            colorRole: VisualColorRole.accent,
+          ),
+        ),
+        InteractionItem(
+          id: 'sw_3',
+          label: 'Switch 3',
+          sublabel: 'Never touched',
+          element: VisualElement(
+            id: 's3',
+            kind: VisualElementKind.switchControl,
+            filled: false,
+          ),
+        ),
+      ],
+      correctAnswerIds: ['sw_1'],
+    ),
+  ),
+  Question(
+    id: 'lateral_051',
+    category: PuzzleCategory.lateralThinking,
+    prompt:
+        'Four travelers (1m, 2m, 5m, 10m) must cross a dark bridge with ONE flashlight in 17 minutes. Arrange the first three moves so the two slowest travelers cross together.',
+    difficulty: DifficultyStage.hard,
+    correctAnswer: '1m & 2m cross → 1m returns → 5m & 10m cross',
+    acceptedAnswers: ['1m 2m cross 1m returns 5m 10m cross'],
+    inputType: AnswerInputType.text,
+    hint1: 'Send the two fastest travelers across first so a fast runner is waiting on the far side — or wait, bring the fastest back to hand off the torch.',
+    hint2: 'Once 1m returns the flashlight, 5m and 10m can cross together.',
+    explanation:
+        '1m & 2m cross (2 min), 1m returns with the flashlight (1 min), then 5m & 10m cross together (10 min), leaving 2m to bring the flashlight back.',
+    source: QuestionSource.curated,
+    interaction: InteractionSpec(
+      type: InteractionType.reorderSequence,
+      instruction: 'Order the first three bridge crossing steps (1 to 3).',
+      items: [
+        InteractionItem(
+          id: 'step_slow',
+          label: '5m & 10m cross together',
+          sublabel: '10 min',
+          element: VisualElement(id: 'ss1', kind: VisualElementKind.person),
+        ),
+        InteractionItem(
+          id: 'step_return',
+          label: '1m returns with flashlight',
+          sublabel: '1 min',
+          element: VisualElement(
+            id: 'sr1',
+            kind: VisualElementKind.arrow,
+            rotationDegrees: 180,
+          ),
+        ),
+        InteractionItem(
+          id: 'step_fast',
+          label: '1m & 2m cross together',
+          sublabel: '2 min',
+          element: VisualElement(
+            id: 'sf1',
+            kind: VisualElementKind.person,
+            colorRole: VisualColorRole.accent,
+          ),
+        ),
+      ],
+      correctAnswerIds: ['step_fast', 'step_return', 'step_slow'],
+    ),
+  ),
+  Question(
+    id: 'lateral_052',
+    category: PuzzleCategory.lateralThinking,
+    prompt:
+        'Three boxes are ALL mislabeled ("Apples", "Oranges", "Mixed"). You sample one fruit from Box "Mixed" and pull out an Apple. Assign the true label to every box.',
+    difficulty: DifficultyStage.expert,
+    correctAnswer: 'Box "Mixed" = Apples, Box "Oranges" = Mixed, Box "Apples" = Oranges',
+    acceptedAnswers: ['mixed apples oranges mixed apples oranges'],
+    inputType: AnswerInputType.text,
+    hint1: 'Box "Mixed" gave you an Apple and cannot contain mixed fruit, so it must be Apples.',
+    hint2: 'Box "Oranges" cannot be Oranges (wrong label) and cannot be Apples (already assigned), so it must be Mixed.',
+    explanation:
+        'Box "Mixed" holds Apples; Box "Oranges" cannot be Oranges or Apples so it holds Mixed; therefore Box "Apples" holds Oranges.',
+    source: QuestionSource.curated,
+    interaction: InteractionSpec(
+      type: InteractionType.placeIntoTargets,
+      instruction: 'Place the true contents label onto each mislabeled box.',
+      targets: [
+        InteractionTarget(id: 't_mixed', label: 'Box labeled "Mixed"'),
+        InteractionTarget(id: 't_oranges', label: 'Box labeled "Oranges"'),
+        InteractionTarget(id: 't_apples', label: 'Box labeled "Apples"'),
+      ],
+      items: [
+        InteractionItem(
+          id: 'lbl_oranges',
+          label: 'True: Oranges',
+          element: VisualElement(
+            id: 'lo',
+            kind: VisualElementKind.circle,
+            colorRole: VisualColorRole.accent,
+          ),
+        ),
+        InteractionItem(
+          id: 'lbl_apples',
+          label: 'True: Apples',
+          element: VisualElement(
+            id: 'la',
+            kind: VisualElementKind.apple,
+          ),
+        ),
+        InteractionItem(
+          id: 'lbl_mixed',
+          label: 'True: Mixed',
+          element: VisualElement(
+            id: 'lm',
+            kind: VisualElementKind.box,
+          ),
+        ),
+      ],
+      correctAnswerIds: [
+        't_mixed:lbl_apples',
+        't_oranges:lbl_mixed',
+        't_apples:lbl_oranges',
+      ],
+    ),
   ),
 ];

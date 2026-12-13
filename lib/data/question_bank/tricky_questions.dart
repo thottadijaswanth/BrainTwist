@@ -1,4 +1,7 @@
+import '../../models/interaction_spec.dart';
 import '../../models/question.dart';
+import '../../models/visual_element.dart';
+import '../../models/visual_spec.dart';
 
 const List<Question> trickyQuestionBank = [
   // ======================== BEGINNER (8) ========================
@@ -200,6 +203,13 @@ const List<Question> trickyQuestionBank = [
     explanation:
         'You took 4 apples away, so you have 4 apples. Only 2 remain on the table.',
     source: QuestionSource.curated,
+    visual: VisualSpec(
+      type: VisualType.objectArrangement,
+      sceneKey: 'apples_on_table',
+      expectedCount: 6,
+      aspectRatio: 2.0,
+      caption: '6 apples on the table',
+    ),
   ),
   Question(
     id: 'tricky_010',
@@ -290,6 +300,11 @@ const List<Question> trickyQuestionBank = [
     explanation:
         'Roosters are male chickens and do not lay eggs, so there is no egg to roll.',
     source: QuestionSource.curated,
+    visual: VisualSpec(
+      type: VisualType.sceneIllustration,
+      sceneKey: 'rooster_roof',
+      aspectRatio: 2.1,
+    ),
   ),
   Question(
     id: 'tricky_014',
@@ -632,6 +647,19 @@ const List<Question> trickyQuestionBank = [
     explanation:
         'At 3:15, the minute hand is at 90°, while the hour hand has moved a quarter of the way from 3 to 4 (97.5°). The angle is 7.5°.',
     source: QuestionSource.curated,
+    visual: VisualSpec(
+      type: VisualType.objectArrangement,
+      aspectRatio: 2.3,
+      elements: [
+        VisualElement(
+          id: 'clock_315',
+          kind: VisualElementKind.clock,
+          clockHour: 3,
+          clockMinute: 15,
+          label: '3:15',
+        ),
+      ],
+    ),
   ),
   Question(
     id: 'tricky_031',
@@ -717,6 +745,11 @@ const List<Question> trickyQuestionBank = [
     explanation:
         'After 7 full days and nights, the snail is at 7 meters. On Day 8 it climbs 3 meters to reach 10 meters and escapes before nightfall.',
     source: QuestionSource.curated,
+    visual: VisualSpec(
+      type: VisualType.sceneIllustration,
+      sceneKey: 'snail_well',
+      aspectRatio: 1.75,
+    ),
   ),
   Question(
     id: 'tricky_036',
@@ -938,6 +971,11 @@ const List<Question> trickyQuestionBank = [
     explanation:
         'Because the ship floats on the water, the ship and the ladder rise together with the tide — so 0 rungs go underwater.',
     source: QuestionSource.curated,
+    visual: VisualSpec(
+      type: VisualType.sceneIllustration,
+      sceneKey: 'ship_ladder',
+      aspectRatio: 2.0,
+    ),
   ),
   Question(
     id: 'tricky_048',
@@ -953,5 +991,354 @@ const List<Question> trickyQuestionBank = [
     explanation:
         'FORTY (F, O, R, T, Y) has every letter in alphabetical order. Note it is spelled "forty", not "fourty".',
     source: QuestionSource.curated,
+  ),
+
+  // ======================== INTERACTIVE TRICKY PUZZLES (6) ========================
+  Question(
+    id: 'tricky_049',
+    category: PuzzleCategory.trickyQuestions,
+    prompt:
+        'Four identical glasses hold water. Which glass holds the most water?',
+    difficulty: DifficultyStage.beginner,
+    correctAnswer: 'Glass C',
+    acceptedAnswers: ['glass c', 'c'],
+    inputType: AnswerInputType.text,
+    hint1: 'Look at the shaded water line inside each identical glass.',
+    hint2: 'Compare the height of the liquid surface across all four glasses.',
+    explanation:
+        'Since all four glasses have identical dimensions, Glass C (filled to 85%) holds the greatest volume of water.',
+    source: QuestionSource.curated,
+    interaction: InteractionSpec(
+      type: InteractionType.selectOne,
+      instruction: 'Tap the glass containing the most water.',
+      items: [
+        InteractionItem(
+          id: 'glass_a',
+          label: 'Glass A',
+          element: VisualElement(
+            id: 'g_a',
+            kind: VisualElementKind.glass,
+            fillLevel: 0.28,
+          ),
+        ),
+        InteractionItem(
+          id: 'glass_b',
+          label: 'Glass B',
+          element: VisualElement(
+            id: 'g_b',
+            kind: VisualElementKind.glass,
+            fillLevel: 0.55,
+          ),
+        ),
+        InteractionItem(
+          id: 'glass_c',
+          label: 'Glass C',
+          element: VisualElement(
+            id: 'g_c',
+            kind: VisualElementKind.glass,
+            fillLevel: 0.85,
+          ),
+        ),
+        InteractionItem(
+          id: 'glass_d',
+          label: 'Glass D',
+          element: VisualElement(
+            id: 'g_d',
+            kind: VisualElementKind.glass,
+            fillLevel: 0.42,
+          ),
+        ),
+      ],
+      correctAnswerIds: ['glass_c'],
+    ),
+  ),
+  Question(
+    id: 'tricky_050',
+    category: PuzzleCategory.trickyQuestions,
+    prompt:
+        'Four shapes are shown below. Which shape is fundamentally different from the other three?',
+    difficulty: DifficultyStage.easy,
+    correctAnswer: 'Circle',
+    acceptedAnswers: ['circle'],
+    inputType: AnswerInputType.text,
+    hint1: 'Ignore the color or size — count corners and straight edges.',
+    hint2: 'Three of the shapes are polygons made of straight line segments.',
+    explanation:
+        'Triangle, Square, and Pentagon are all polygons with straight sides and corners; the Circle has a single curved boundary with zero corners.',
+    source: QuestionSource.curated,
+    interaction: InteractionSpec(
+      type: InteractionType.selectOne,
+      instruction: 'Tap the shape that does not belong.',
+      items: [
+        InteractionItem(
+          id: 'shape_tri',
+          label: 'Triangle',
+          element: VisualElement(
+            id: 'st',
+            kind: VisualElementKind.triangle,
+          ),
+        ),
+        InteractionItem(
+          id: 'shape_sq',
+          label: 'Square',
+          element: VisualElement(
+            id: 'ss',
+            kind: VisualElementKind.square,
+          ),
+        ),
+        InteractionItem(
+          id: 'shape_cir',
+          label: 'Circle',
+          element: VisualElement(
+            id: 'sc',
+            kind: VisualElementKind.circle,
+          ),
+        ),
+        InteractionItem(
+          id: 'shape_pent',
+          label: 'Pentagon',
+          element: VisualElement(
+            id: 'sp',
+            kind: VisualElementKind.pentagon,
+          ),
+        ),
+      ],
+      correctAnswerIds: ['shape_cir'],
+    ),
+  ),
+  Question(
+    id: 'tricky_051',
+    category: PuzzleCategory.trickyQuestions,
+    prompt:
+        'Arrange these everyday liquid containers from SMALLEST typical capacity to LARGEST.',
+    difficulty: DifficultyStage.easy,
+    correctAnswer: 'Drinking Glass → Bottle → Storage Jar',
+    acceptedAnswers: [
+      'drinking glass bottle storage jar',
+      'glass bottle jar',
+    ],
+    inputType: AnswerInputType.text,
+    hint1: 'Start with what holds a single serving of water.',
+    hint2: 'A bottle holds more than a drinking glass, and a storage jar holds the most.',
+    explanation:
+        'Ordered by typical capacity from smallest to largest: Drinking Glass (~250 mL) → Bottle (~750 mL) → Storage Jar (~2 L).',
+    source: QuestionSource.curated,
+    interaction: InteractionSpec(
+      type: InteractionType.reorderSequence,
+      instruction: 'Drag or use arrows to order from smallest (1) to largest (3).',
+      items: [
+        InteractionItem(
+          id: 'item_jar',
+          label: 'Large Storage Jar',
+          sublabel: '~2 Liters',
+          element: VisualElement(
+            id: 'ij',
+            kind: VisualElementKind.container,
+            fillLevel: 0.7,
+          ),
+        ),
+        InteractionItem(
+          id: 'item_glass',
+          label: 'Drinking Glass',
+          sublabel: '~250 mL',
+          element: VisualElement(
+            id: 'ig',
+            kind: VisualElementKind.glass,
+            fillLevel: 0.7,
+          ),
+        ),
+        InteractionItem(
+          id: 'item_bottle',
+          label: 'Water Bottle',
+          sublabel: '~750 mL',
+          element: VisualElement(
+            id: 'ib',
+            kind: VisualElementKind.bottle,
+            fillLevel: 0.7,
+          ),
+        ),
+      ],
+      correctAnswerIds: ['item_glass', 'item_bottle', 'item_jar'],
+    ),
+  ),
+  Question(
+    id: 'tricky_052',
+    category: PuzzleCategory.trickyQuestions,
+    prompt:
+        'Look closely at the hands on these four clocks. Tap the clock whose hour and minute hands form the SMALLEST angle.',
+    difficulty: DifficultyStage.medium,
+    correctAnswer: '3:15',
+    acceptedAnswers: ['3:15', '3 15'],
+    inputType: AnswerInputType.text,
+    hint1: 'At 3:00 and 9:00, the hands form a right angle (90°).',
+    hint2: 'At 3:15, the minute hand is at 3 while the hour hand has only moved slightly past 3.',
+    explanation:
+        'At 3:15, the hands are separated by only 7.5°, compared with 90° at 3:00 and 9:00, and 180° at 6:00.',
+    source: QuestionSource.curated,
+    interaction: InteractionSpec(
+      type: InteractionType.selectOne,
+      instruction: 'Tap the clock with the smallest angle between its hands.',
+      items: [
+        InteractionItem(
+          id: 'clk_300',
+          label: '3:00',
+          element: VisualElement(
+            id: 'c300',
+            kind: VisualElementKind.clock,
+            clockHour: 3,
+            clockMinute: 0,
+          ),
+        ),
+        InteractionItem(
+          id: 'clk_315',
+          label: '3:15',
+          element: VisualElement(
+            id: 'c315',
+            kind: VisualElementKind.clock,
+            clockHour: 3,
+            clockMinute: 15,
+          ),
+        ),
+        InteractionItem(
+          id: 'clk_600',
+          label: '6:00',
+          element: VisualElement(
+            id: 'c600',
+            kind: VisualElementKind.clock,
+            clockHour: 6,
+            clockMinute: 0,
+          ),
+        ),
+        InteractionItem(
+          id: 'clk_900',
+          label: '9:00',
+          element: VisualElement(
+            id: 'c900',
+            kind: VisualElementKind.clock,
+            clockHour: 9,
+            clockMinute: 0,
+          ),
+        ),
+      ],
+      correctAnswerIds: ['clk_315'],
+    ),
+  ),
+  Question(
+    id: 'tricky_053',
+    category: PuzzleCategory.trickyQuestions,
+    prompt:
+        'Select EVERY container below that is strictly MORE than half full.',
+    difficulty: DifficultyStage.medium,
+    correctAnswer: 'Bottle B and Glass D',
+    acceptedAnswers: ['bottle b and glass d', 'b and d'],
+    inputType: AnswerInputType.text,
+    hint1: 'Check whether the liquid line sits above the vertical midpoint.',
+    hint2: 'Exactly two containers are filled past 50%.',
+    explanation:
+        'Glass A (30%) and Jar C (45%) are below half full, whereas Bottle B (75%) and Glass D (85%) are both more than half full.',
+    source: QuestionSource.curated,
+    interaction: InteractionSpec(
+      type: InteractionType.selectMultiple,
+      instruction: 'Tap all containers that are more than 50% full.',
+      items: [
+        InteractionItem(
+          id: 'c_a',
+          label: 'Glass A',
+          element: VisualElement(
+            id: 'ca',
+            kind: VisualElementKind.glass,
+            fillLevel: 0.30,
+          ),
+        ),
+        InteractionItem(
+          id: 'c_b',
+          label: 'Bottle B',
+          element: VisualElement(
+            id: 'cb',
+            kind: VisualElementKind.bottle,
+            fillLevel: 0.75,
+          ),
+        ),
+        InteractionItem(
+          id: 'c_c',
+          label: 'Jar C',
+          element: VisualElement(
+            id: 'cc',
+            kind: VisualElementKind.container,
+            fillLevel: 0.45,
+          ),
+        ),
+        InteractionItem(
+          id: 'c_d',
+          label: 'Glass D',
+          element: VisualElement(
+            id: 'cd',
+            kind: VisualElementKind.glass,
+            fillLevel: 0.85,
+          ),
+        ),
+      ],
+      correctAnswerIds: ['c_b', 'c_d'],
+    ),
+  ),
+  Question(
+    id: 'tricky_054',
+    category: PuzzleCategory.trickyQuestions,
+    prompt:
+        'Place the 2 kg, 5 kg, and 8 kg boxes onto the three shelves so that: Shelf B is heavier than Shelf C, Shelf A is NOT the heaviest, and Shelf C is NOT the lightest.',
+    difficulty: DifficultyStage.hard,
+    correctAnswer: 'Shelf A: 2 kg, Shelf B: 8 kg, Shelf C: 5 kg',
+    acceptedAnswers: ['shelf a 2 kg shelf b 8 kg shelf c 5 kg'],
+    inputType: AnswerInputType.text,
+    hint1: 'If Shelf B is heavier than Shelf C, can Shelf C hold the 8 kg box?',
+    hint2: 'Since Shelf C is neither the heaviest (8 kg) nor the lightest (2 kg), Shelf C must hold 5 kg.',
+    explanation:
+        'Shelf C cannot be 8 kg (nothing is heavier) and cannot be 2 kg (not the lightest), so Shelf C = 5 kg. Since Shelf B > Shelf C, Shelf B = 8 kg, leaving Shelf A = 2 kg.',
+    source: QuestionSource.curated,
+    interaction: InteractionSpec(
+      type: InteractionType.placeIntoTargets,
+      instruction: 'Drag (or tap) each weighted box onto its valid shelf.',
+      targets: [
+        InteractionTarget(id: 'shelf_a', label: 'Shelf A (Not heaviest)'),
+        InteractionTarget(id: 'shelf_b', label: 'Shelf B (> Shelf C)'),
+        InteractionTarget(id: 'shelf_c', label: 'Shelf C (Not lightest)'),
+      ],
+      items: [
+        InteractionItem(
+          id: 'w_2',
+          label: '2 kg Box',
+          element: VisualElement(
+            id: 'w2',
+            kind: VisualElementKind.box,
+            sizeScale: 0.75,
+          ),
+        ),
+        InteractionItem(
+          id: 'w_5',
+          label: '5 kg Box',
+          element: VisualElement(
+            id: 'w5',
+            kind: VisualElementKind.box,
+            sizeScale: 0.9,
+            colorRole: VisualColorRole.muted,
+          ),
+        ),
+        InteractionItem(
+          id: 'w_8',
+          label: '8 kg Box',
+          element: VisualElement(
+            id: 'w8',
+            kind: VisualElementKind.box,
+            sizeScale: 1.08,
+            colorRole: VisualColorRole.accent,
+          ),
+        ),
+      ],
+      correctAnswerIds: [
+        'shelf_a:w_2',
+        'shelf_b:w_8',
+        'shelf_c:w_5',
+      ],
+    ),
   ),
 ];
