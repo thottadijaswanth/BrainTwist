@@ -1,14 +1,15 @@
 import '../models/interaction_spec.dart';
 import '../models/question.dart';
+import '../models/visual_element.dart';
 import '../models/visual_spec.dart';
 
 class VisualPuzzleEngine {
   VisualPuzzleEngine._();
 
-  /// Validates that [question.visual] and [question.interaction] are internally
-  /// consistent and match the underlying puzzle data.
+  /// Returns true when [question] has a non-null, renderable visual specification
+  /// consistent with its puzzle data (and valid interaction spec, if interactive).
   static bool isValid(Question question) {
-    if (question.visual != null && !_isVisualValid(question, question.visual!)) {
+    if (question.visual == null || !_isVisualValid(question, question.visual!)) {
       return false;
     }
     if (question.interaction != null &&
@@ -18,19 +19,182 @@ class VisualPuzzleEngine {
     return true;
   }
 
-  /// Returns [question] if valid, or safely strips invalid visual/interaction
-  /// specifications so gameplay falls back to clean text-only presentation.
-  static Question sanitize(Question question) {
-    final visualOk =
-        question.visual == null || _isVisualValid(question, question.visual!);
+  /// Ensures [question] ALWAYS has a valid, relevant [VisualSpec] before display.
+  /// Never silently falls back to a text-only question.
+  static Question ensureVisual(Question question) {
     final interactionOk = question.interaction == null ||
         _isInteractionValid(question.interaction!);
+    final visualOk =
+        question.visual != null && _isVisualValid(question, question.visual!);
 
     if (visualOk && interactionOk) return question;
-    return question.copyWith(
-      clearVisual: !visualOk,
-      clearInteraction: !interactionOk,
+
+    final safeQuestion = interactionOk
+        ? question
+        : question.copyWith(clearInteraction: true);
+
+    if (visualOk) return safeQuestion;
+
+    return safeQuestion.copyWith(
+      visual: buildContextualVisual(safeQuestion),
     );
+  }
+
+  /// Alias retained for callers sanitizing potentially invalid specs.
+  static Question sanitize(Question question) => ensureVisual(question);
+
+  /// Generates a relevant procedural [VisualSpec] from [question]'s own metadata,
+  /// prompt tokens, or interaction items so no question is ever text-only.
+  static VisualSpec buildContextualVisual(Question question) {
+    // 1. Sequence metadata terms -> exact sequence diagram
+    final metaTerms = question.generationMetadata?['terms'];
+    if (metaTerms is List<dynamic> && metaTerms.length >= 4) {
+      return VisualSpec(
+        type: VisualType.sequenceDiagram,
+        aspectRatio: metaTerms.length > 5 ? 2.15 : 2.9,
+        sequenceNodes: [
+          for (final t in metaTerms) VisualSequenceNode(text: '$t'),
+          const VisualSequenceNode(text: '?', isMissing: true),
+        ],
+      );
+    }
+
+    // 2. Interactive items -> arrange matching objects
+    if (question.interaction != null && question.interaction!.items.isNotEmpty) {
+      return VisualSpec(
+        type: VisualType.objectArrangement,
+        aspectRatio: 2.3,
+        caption: question.interaction!.instruction,
+        elements: question.interaction!.items
+            .take(4)
+            .map((item) => item.element)
+            .toList(),
+      );
+    }
+
+    // 3. Sequence prompt token extraction
+    if (question.category == PuzzleCategory.sequencePuzzles) {
+      final matches = RegExp(r'-?\d+').allMatches(question.prompt).toList();
+      if (matches.length >= 4) {
+        return VisualSpec(
+          type: VisualType.sequenceDiagram,
+          aspectRatio: 2.6,
+          sequenceNodes: [
+            for (final m in matches.take(6))
+              VisualSequenceNode(text: m.group(0)),
+            const VisualSequenceNode(text: '?', isMissing: true),
+          ],
+        );
+      }
+    }
+
+    // 4. Mathematical prompt token extraction
+    if (question.category == PuzzleCategory.mathematicalPuzzles) {
+      final nums = RegExp(r'-?\d+')
+          .allMatches(question.prompt)
+          .map((m) => m.group(0)!)
+          .take(4)
+          .toList();
+      if (nums.isNotEmpty) {
+        return VisualSpec(
+          type: VisualType.mathDiagram,
+          diagramStyle: MathDiagramStyle.equations,
+          aspectRatio: 2.4,
+          equations: [
+            VisualEquationRow(
+              terms: [
+                for (var i = 0; i < nums.length; i++) ...[
+                  if (i > 0) const VisualEquationTerm(text: '•'),
+                  VisualEquationTerm(text: nums[i]),
+                ],
+                const VisualEquationTerm(text: '→'),
+                const VisualEquationTerm(text: '?'),
+              ],
+            ),
+          ],
+        );
+      }
+    }
+
+    // 5. Keyword-matched everyday/scene objects from prompt
+    final matchedElements = _extractObjectsFromPrompt(question.prompt);
+    if (matchedElements.isNotEmpty) {
+      return VisualSpec(
+        type: VisualType.objectArrangement,
+        aspectRatio: 2.2,
+        elements: matchedElements,
+      );
+    }
+
+    // 6. Clean category-relevant reasoning diagram
+    return VisualSpec(
+      type: VisualType.mathDiagram,
+      diagramStyle: MathDiagramStyle.equations,
+      aspectRatio: 2.4,
+      equations: [
+        VisualEquationRow(
+          terms: [
+            VisualEquationTerm(
+              element: VisualElement(
+                id: 'ctx_${question.id}',
+                kind: question.category == PuzzleCategory.lateralThinking
+                    ? VisualElementKind.bulb
+                    : VisualElementKind.scale,
+                colorRole: VisualColorRole.accent,
+              ),
+            ),
+            const VisualEquationTerm(text: '→'),
+            const VisualEquationTerm(text: '?'),
+          ],
+        ),
+      ],
+    );
+  }
+
+  static List<VisualElement> _extractObjectsFromPrompt(String prompt) {
+    final lower = prompt.toLowerCase();
+    const keywordMap = <String, VisualElementKind>{
+      'clock': VisualElementKind.clock,
+      'apple': VisualElementKind.apple,
+      'glass': VisualElementKind.glass,
+      'bottle': VisualElementKind.bottle,
+      'box': VisualElementKind.box,
+      'table': VisualElementKind.table,
+      'chair': VisualElementKind.chair,
+      'key': VisualElementKind.key,
+      'door': VisualElementKind.door,
+      'coin': VisualElementKind.coin,
+      'candle': VisualElementKind.candle,
+      'bulb': VisualElementKind.bulb,
+      'envelope': VisualElementKind.envelope,
+      'scale': VisualElementKind.scale,
+      'weigh': VisualElementKind.scale,
+      'boat': VisualElementKind.boat,
+      'ship': VisualElementKind.boat,
+      'mountain': VisualElementKind.mountain,
+      'ladder': VisualElementKind.ladder,
+      'house': VisualElementKind.house,
+      'cube': VisualElementKind.cube,
+      'switch': VisualElementKind.switchControl,
+      'elevator': VisualElementKind.elevatorPanel,
+    };
+
+    final found = <VisualElement>[];
+    for (final entry in keywordMap.entries) {
+      if (lower.contains(entry.key)) {
+        found.add(
+          VisualElement(
+            id: 'auto_${entry.key}',
+            kind: entry.value,
+            colorRole: found.isEmpty
+                ? VisualColorRole.accent
+                : VisualColorRole.ink,
+          ),
+        );
+        if (found.length >= 3) break;
+      }
+    }
+    return found;
   }
 
   static bool _isVisualValid(Question question, VisualSpec visual) {
@@ -62,7 +226,6 @@ class VisualPuzzleEngine {
         final missingCount = nodes.where((n) => n.isMissing).length;
         if (missingCount != 1) return false;
 
-        // Verify numeric sequence visual matches underlying generator terms when present
         final metaTerms = question.generationMetadata?['terms'];
         if (metaTerms is List<dynamic> && metaTerms.isNotEmpty) {
           if (nodes.length != metaTerms.length + 1) return false;

@@ -8,6 +8,7 @@ import '../models/question.dart';
 import 'difficulty_manager.dart';
 import 'math_puzzle_engine.dart';
 import 'sequence_puzzle_engine.dart';
+import 'visual_puzzle_engine.dart';
 
 class QuestionManager {
   QuestionManager._();
@@ -133,22 +134,23 @@ class QuestionManager {
     List<String> completedCuratedIds = const [],
     bool allowAnyDifficultyForCurated = false,
   }) {
+    final Question raw;
     switch (category) {
       case PuzzleCategory.mathematicalPuzzles:
-        return MathPuzzleEngine.generate(
+        raw = MathPuzzleEngine.generate(
           difficulty: difficulty,
           seed: seed,
           customId: idPrefix != null ? '${idPrefix}_math_$seed' : null,
         );
       case PuzzleCategory.sequencePuzzles:
-        return SequencePuzzleEngine.generate(
+        raw = SequencePuzzleEngine.generate(
           difficulty: difficulty,
           seed: seed,
           customId: idPrefix != null ? '${idPrefix}_seq_$seed' : null,
         );
       case PuzzleCategory.trickyQuestions:
       case PuzzleCategory.lateralThinking:
-        return _selectCurated(
+        raw = _selectCurated(
           category: category,
           difficulty: difficulty,
           seed: seed,
@@ -157,6 +159,7 @@ class QuestionManager {
           allowAnyDifficulty: allowAnyDifficultyForCurated,
         );
     }
+    return VisualPuzzleEngine.ensureVisual(raw);
   }
 
   static Question _selectCurated({

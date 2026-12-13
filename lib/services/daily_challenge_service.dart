@@ -3,6 +3,7 @@ import 'dart:math';
 import '../core/constants/app_constants.dart';
 import '../core/utilities/date_utils.dart';
 import '../engines/question_manager.dart';
+import '../engines/visual_puzzle_engine.dart';
 import '../models/daily_challenge.dart';
 import '../models/player_progress.dart';
 
@@ -27,10 +28,14 @@ class DailyChallengeService {
         existing.dateKey == todayKey &&
         existing.version == AppConstants.questionBankVersion &&
         progress.dailyQuestions.length == AppConstants.dailyQuestionCount) {
-      if (refreshedStreak == progress.currentDailyStreak) {
-        return progress;
-      }
-      return progress.copyWith(currentDailyStreak: refreshedStreak);
+      return progress.copyWith(
+        dailyQuestions: progress.dailyQuestions
+            .map(VisualPuzzleEngine.ensureVisual)
+            .toList(),
+        currentDailyStreak: refreshedStreak == progress.currentDailyStreak
+            ? null
+            : refreshedStreak,
+      );
     }
 
     final questions = QuestionManager.getDailyChallengeQuestions(todayKey);

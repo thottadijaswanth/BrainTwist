@@ -131,6 +131,12 @@ class MathPuzzleEngine {
 
   // ---------------- BEGINNER ----------------
 
+  static VisualEquationRow _eqRow(List<String> tokens) {
+    return VisualEquationRow(
+      terms: [for (final t in tokens) VisualEquationTerm(text: t)],
+    );
+  }
+
   static Question _beginnerMissingEquation(Random rng, String id, int seed) {
     final kind = rng.nextInt(3);
     if (kind == 0) {
@@ -147,6 +153,12 @@ class MathPuzzleEngine {
         explanation: '$total - $a = $missing, so $a + $missing = $total.',
         template: 'b_missing_add',
         seed: seed,
+        visual: VisualSpec(
+          type: VisualType.mathDiagram,
+          diagramStyle: MathDiagramStyle.equations,
+          aspectRatio: 2.7,
+          equations: [_eqRow(['$a', '+', '?', '=', '$total'])],
+        ),
       );
     } else if (kind == 1) {
       final factor = 3 + rng.nextInt(7);
@@ -162,6 +174,12 @@ class MathPuzzleEngine {
         explanation: '$product ÷ $factor = $missing, so $missing × $factor = $product.',
         template: 'b_missing_mul',
         seed: seed,
+        visual: VisualSpec(
+          type: VisualType.mathDiagram,
+          diagramStyle: MathDiagramStyle.equations,
+          aspectRatio: 2.7,
+          equations: [_eqRow(['?', '×', '$factor', '=', '$product'])],
+        ),
       );
     } else {
       final missing = 12 + rng.nextInt(30);
@@ -177,6 +195,12 @@ class MathPuzzleEngine {
         explanation: '$rem + $sub = $missing, so $missing − $sub = $rem.',
         template: 'b_missing_sub',
         seed: seed,
+        visual: VisualSpec(
+          type: VisualType.mathDiagram,
+          diagramStyle: MathDiagramStyle.equations,
+          aspectRatio: 2.7,
+          equations: [_eqRow(['?', '−', '$sub', '=', '$rem'])],
+        ),
       );
     }
   }
@@ -198,6 +222,20 @@ class MathPuzzleEngine {
           '$boxes × $perBox = ${boxes * perBox} marbles initially. Removing $removed leaves ${boxes * perBox} − $removed = $answer.',
       template: 'b_basket_word',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.objectArrangement,
+        aspectRatio: 2.4,
+        expectedCount: boxes,
+        caption: '$boxes boxes ($perBox each), then −$removed marbles',
+        elements: [
+          for (var i = 0; i < boxes; i++)
+            VisualElement(
+              id: 'b_box_$i',
+              kind: VisualElementKind.box,
+              label: '$perBox',
+            ),
+        ],
+      ),
     );
   }
 
@@ -287,6 +325,17 @@ class MathPuzzleEngine {
       explanation: '$ruleDesc: ${explainPair(qa, qb)}.',
       template: 'e_custom_plus_$rule',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.equations,
+        aspectRatio: 1.7,
+        equations: [
+          _eqRow(['${pairs[0][0]}', '+', '${pairs[0][1]}', '→', '${evalPair(pairs[0][0], pairs[0][1])}']),
+          _eqRow(['${pairs[1][0]}', '+', '${pairs[1][1]}', '→', '${evalPair(pairs[1][0], pairs[1][1])}']),
+          _eqRow(['${pairs[2][0]}', '+', '${pairs[2][1]}', '→', '${evalPair(pairs[2][0], pairs[2][1])}']),
+          _eqRow(['$qa', '+', '$qb', '→', '?']),
+        ],
+      ),
     );
   }
 
@@ -314,6 +363,16 @@ class MathPuzzleEngine {
           : '($sum − $diff) ÷ 2 = $smaller (and the larger number is $larger).',
       template: 'e_sum_diff',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.equations,
+        aspectRatio: 2.1,
+        equations: [
+          _eqRow(['x', '+', 'y', '=', '$sum']),
+          _eqRow(['x', '−', 'y', '=', '$diff']),
+          _eqRow([askLarger ? 'x' : 'y', '=', '?']),
+        ],
+      ),
     );
   }
 
@@ -337,6 +396,16 @@ class MathPuzzleEngine {
           'In $years years they gain ${2 * years} years combined, so today their ages sum to ${leoNow + mayaNow}. Dividing by ${mult + 1} gives Leo = $leoNow (and Maya = $mayaNow).',
       template: 'e_age_ratio',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.equations,
+        aspectRatio: 2.1,
+        equations: [
+          _eqRow(['Maya', '=', '$mult × Leo']),
+          _eqRow(['In $years yrs:', 'Maya + Leo', '=', '$futureSum']),
+          _eqRow(['Leo now', '=', '?']),
+        ],
+      ),
     );
   }
 
@@ -529,6 +598,14 @@ class MathPuzzleEngine {
           '($finalOut × $div − $add) ÷ $mult = (${finalOut * div} − $add) ÷ $mult = $base ÷ $mult = $x.',
       template: 'm_reverse_ops',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.numberMachine,
+        aspectRatio: 3.0,
+        metadata: {
+          'steps': ['?', '×$mult', '+$add', '÷$div', '$finalOut'],
+        },
+      ),
     );
   }
 
@@ -573,6 +650,17 @@ class MathPuzzleEngine {
           : 'For a two-digit number AB, f(AB) = (A + B) × A. Thus ${explainNum(nums[3])}.',
       template: 'm_two_digit_fn_$rule',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.equations,
+        aspectRatio: 1.7,
+        equations: [
+          _eqRow(['f(${nums[0]})', '→', '${evalNum(nums[0])}']),
+          _eqRow(['f(${nums[1]})', '→', '${evalNum(nums[1])}']),
+          _eqRow(['f(${nums[2]})', '→', '${evalNum(nums[2])}']),
+          _eqRow(['f(${nums[3]})', '→', '?']),
+        ],
+      ),
     );
   }
 
@@ -602,6 +690,17 @@ class MathPuzzleEngine {
           : 'Adding all three equations gives 2(A + B + C) = ${ab + bc + ac}, so A + B + C = $answer.',
       template: 'h_three_eq',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.equations,
+        aspectRatio: 1.75,
+        equations: [
+          _eqRow(['A + B', '=', '$ab']),
+          _eqRow(['B + C', '=', '$bc']),
+          _eqRow(['A + C', '=', '$ac']),
+          _eqRow([targetExpr, '=', '?']),
+        ],
+      ),
     );
   }
 
@@ -640,6 +739,17 @@ class MathPuzzleEngine {
           : 'The rule is A ★ B = A² − B + $k. So $qa ★ $qb = ${qa * qa} − $qb + $k = $answer.',
       template: 'h_sq_op_$mode',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.equations,
+        aspectRatio: 1.7,
+        equations: [
+          _eqRow(['${pairs[0][0]} ★ ${pairs[0][1]}', '=', '${evalOp(pairs[0][0], pairs[0][1])}']),
+          _eqRow(['${pairs[1][0]} ★ ${pairs[1][1]}', '=', '${evalOp(pairs[1][0], pairs[1][1])}']),
+          _eqRow(['${pairs[2][0]} ★ ${pairs[2][1]}', '=', '${evalOp(pairs[2][0], pairs[2][1])}']),
+          _eqRow(['$qa ★ $qb', '=', '?']),
+        ],
+      ),
     );
   }
 
@@ -675,6 +785,15 @@ class MathPuzzleEngine {
           '$answer ÷ $d1 gives remainder ${answer % d1}, and $answer ÷ $d2 gives remainder ${answer % d2}. No smaller positive integer satisfies both.',
       template: 'h_remainder',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.equations,
+        aspectRatio: 2.3,
+        equations: [
+          _eqRow(['?', '÷', '$d1', '→', 'rem $r1']),
+          _eqRow(['?', '÷', '$d2', '→', 'rem $r2']),
+        ],
+      ),
     );
   }
 
@@ -767,6 +886,16 @@ class MathPuzzleEngine {
           'x² + y² = (x + y)² − 2xy = $sum² − 2($prod) = ${sum * sum} − ${2 * prod} = $answer.',
       template: 'x_sum_prod_sq',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.equations,
+        aspectRatio: 1.9,
+        equations: [
+          _eqRow(['x + y', '=', '$sum']),
+          _eqRow(['x × y', '=', '$prod']),
+          _eqRow(['x² + y²', '=', '?']),
+        ],
+      ),
     );
   }
 
@@ -793,6 +922,15 @@ class MathPuzzleEngine {
           'First, $p ◇ $q = ${m * p} + ${n * q} = $inner. Next, $inner ◇ $r = ${m * inner} + ${n * r} = $answer.',
       template: 'x_nested_op',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.equations,
+        aspectRatio: 2.3,
+        equations: [
+          _eqRow(['a ◇ b', '=', '${m}a + ${n == 1 ? '' : n}b']),
+          _eqRow(['($p ◇ $q) ◇ $r', '=', '?']),
+        ],
+      ),
     );
   }
 
@@ -812,6 +950,14 @@ class MathPuzzleEngine {
           '${mid - 1} × $mid × ${mid + 1} = $prod, so the middle number is $mid.',
       template: 'x_consec_prod',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.equations,
+        aspectRatio: 2.7,
+        equations: [
+          _eqRow(['(n − 1)', '×', '?', '×', '(n + 1)', '=', '$prod']),
+        ],
+      ),
     );
   }
 
@@ -838,17 +984,26 @@ class MathPuzzleEngine {
           'Since x² − y² = (x − y)(x + y), we get x + y = $k ÷ $diff = ${x + y}. Solving with x − y = $diff gives x = $x and y = $y.',
       template: 'z_diff_sq',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.equations,
+        aspectRatio: 2.0,
+        equations: [
+          _eqRow(['x − y', '=', '$diff']),
+          _eqRow(['x² − y²', '=', '$k']),
+          _eqRow([askX ? 'x' : 'y', '=', '?']),
+        ],
+      ),
     );
   }
 
   static Question _masterPercentageChain(Random rng, String id, int seed) {
-    // Clean non-identity multiplier pairs (inc%, dec%, netMultiplier * 100)
     const combos = [
-      [50, 20, 120], // 1.5 * 0.8 = 1.20
-      [20, 25, 90], // 1.2 * 0.75 = 0.90
-      [60, 25, 120], // 1.6 * 0.75 = 1.20
-      [25, 40, 75], // 1.25 * 0.60 = 0.75
-      [40, 25, 105], // 1.4 * 0.75 = 1.05
+      [50, 20, 120],
+      [20, 25, 90],
+      [60, 25, 120],
+      [25, 40, 75],
+      [40, 25, 105],
     ];
     final c = combos[rng.nextInt(combos.length)];
     final inc = c[0];
@@ -870,12 +1025,20 @@ class MathPuzzleEngine {
           'Increasing by $inc% and decreasing by $dec% multiplies the price by ${(100 + inc) / 100} × ${(100 - dec) / 100} = ${netPct / 100}. Thus \$$finalPrice ÷ ${netPct / 100} = \$$original.',
       template: 'z_pct_chain',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.numberMachine,
+        aspectRatio: 2.9,
+        metadata: {
+          'steps': ['?', '+$inc%', '−$dec%', '\$$finalPrice'],
+        },
+      ),
     );
   }
 
   static Question _masterTicketSystem(Random rng, String id, int seed) {
-    final adultPrice = 9 + rng.nextInt(6); // 9..14
-    final studentPrice = 4 + rng.nextInt(4); // 4..7
+    final adultPrice = 9 + rng.nextInt(6);
+    final studentPrice = 4 + rng.nextInt(4);
     final adults = 6 + rng.nextInt(15);
     final students = 5 + rng.nextInt(15);
     final totalTickets = adults + students;
@@ -894,6 +1057,16 @@ class MathPuzzleEngine {
           'If all $totalTickets were student tickets, revenue would be \$${totalTickets * studentPrice}. The extra \$${totalRev - totalTickets * studentPrice} divided by \$${adultPrice - studentPrice} per adult ticket equals $adults adult tickets.',
       template: 'z_ticket_system',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.equations,
+        aspectRatio: 2.0,
+        equations: [
+          _eqRow(['Adults + Students', '=', '$totalTickets']),
+          _eqRow(['\$$adultPrice·A + \$$studentPrice·S', '=', '\$$totalRev']),
+          _eqRow(['Adults (A)', '=', '?']),
+        ],
+      ),
     );
   }
 
@@ -912,6 +1085,17 @@ class MathPuzzleEngine {
       explanation: 'Each expression A + B computes A × (A + B): 8 × (8 + 4) = 96.',
       template: 'fallback',
       seed: seed,
+      visual: VisualSpec(
+        type: VisualType.mathDiagram,
+        diagramStyle: MathDiagramStyle.equations,
+        aspectRatio: 1.7,
+        equations: [
+          _eqRow(['2', '+', '3', '→', '10']),
+          _eqRow(['7', '+', '2', '→', '63']),
+          _eqRow(['6', '+', '5', '→', '66']),
+          _eqRow(['8', '+', '4', '→', '?']),
+        ],
+      ),
     );
   }
 }

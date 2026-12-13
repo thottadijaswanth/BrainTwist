@@ -37,6 +37,7 @@ void main() {
         expect(q.hint2.trim(), isNotEmpty, reason: q.id);
         expect(q.explanation.trim(), isNotEmpty, reason: q.id);
         expect(q.acceptedAnswers, isNotEmpty, reason: q.id);
+        expect(q.visual, isNotNull, reason: '${q.id} must have a visual');
         expect(VisualPuzzleEngine.isValid(q), isTrue,
             reason: '${q.id} visual/interaction failed validation');
 
@@ -66,6 +67,8 @@ void main() {
           expect(q1.category, PuzzleCategory.mathematicalPuzzles);
           expect(q1.source, QuestionSource.generated);
           expect(q1.inputType, AnswerInputType.numeric);
+          expect(q1.visual, isNotNull, reason: '${q1.id} missing visual');
+          expect(VisualPuzzleEngine.isValid(q1), isTrue, reason: q1.id);
           expect(MathPuzzleEngine.isValidMathQuestion(q1), isTrue);
           expect(q1.prompt, q2.prompt);
           expect(q1.correctAnswer, q2.correctAnswer);

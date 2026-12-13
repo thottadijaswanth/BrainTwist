@@ -16,11 +16,9 @@ class VisualPuzzleView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final safeQuestion = VisualPuzzleEngine.sanitize(question);
-    final spec = safeQuestion.visual;
-    if (spec == null) {
-      return const SizedBox.shrink();
-    }
+    // Always ensure a valid, relevant visual exists — never silently fall back to text-only.
+    final safeQuestion = VisualPuzzleEngine.ensureVisual(question);
+    final spec = safeQuestion.visual!;
 
     final p = context.palette;
     final ratio = spec.aspectRatio.clamp(1.1, 3.2);

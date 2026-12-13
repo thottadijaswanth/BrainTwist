@@ -12,7 +12,7 @@ BrainTwist pairs hand-curated riddles with deterministic algorithmic generators 
 
 ## Features
 
-- **Procedural Visual Puzzle Engine (v1.1.0)** — Generates crisp, publication-style diagrams at runtime using Flutter `Canvas` and `CustomPainter` with zero image bloat. Visuals appear selectively only when they deepen clarity or gameplay.
+- **Procedural Visual Puzzle Engine (v1.1.0)** — Generates crisp, publication-style diagrams at runtime for **100% of questions** using Flutter `Canvas` and `CustomPainter` with zero image bloat and zero text-only fallbacks.
 - **Interactive Trick & Logic Puzzles (v1.1.0)** — Supports touch selection (`selectOne`, `selectMultiple`), sequence reordering (`reorderSequence` via drag or arrows), and drag-and-drop/tap placement (`placeIntoTargets`).
 - **Endless Level Progression** — Balanced rotation across all four puzzle categories with six internal difficulty stages (`Beginner` → `Easy` → `Medium` → `Hard` → `Expert` → `Master`) and deterministic seed reproduction across restarts.
 - **Daily Challenge** — Four deterministic puzzles every local calendar day (one from each category), complete with daily completion tracking, streaks, and a completion summary.

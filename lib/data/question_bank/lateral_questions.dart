@@ -2,8 +2,13 @@ import '../../models/interaction_spec.dart';
 import '../../models/question.dart';
 import '../../models/visual_element.dart';
 import '../../models/visual_spec.dart';
+import 'curated_visuals.dart';
 
-const List<Question> lateralQuestionBank = [
+final List<Question> lateralQuestionBank = _rawLateralQuestionBank
+    .map((q) => q.visual != null ? q : q.copyWith(visual: curatedVisualsById[q.id]))
+    .toList(growable: false);
+
+const List<Question> _rawLateralQuestionBank = [
   // ======================== BEGINNER (8) ========================
   Question(
     id: 'lateral_001',

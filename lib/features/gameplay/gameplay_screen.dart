@@ -356,9 +356,8 @@ class _GameplayScreenState extends State<GameplayScreen> {
         ),
         const SizedBox(height: 20),
 
-        // Procedural illustration when present (auto-hides if null/text-only)
+        // Procedural illustration (always present and validated for every puzzle)
         VisualPuzzleView(question: q),
-        if (q.visual == null) const SizedBox(height: 6),
 
         // Revealed hints (if any)
         AnimatedSize(

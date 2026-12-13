@@ -26,14 +26,14 @@ void main() {
   }
 
   group('VisualPuzzleEngine Validation & Sanitization', () {
-    test('Rejects invalid numberGrid and sequenceDiagram visuals cleanly', () {
+    test('Rejects invalid numberGrid/sequenceDiagram and replaces with contextual visual (never text-only)', () {
       const brokenGridQuestion = Question(
         id: 'broken_grid',
         category: PuzzleCategory.mathematicalPuzzles,
-        prompt: 'Find the missing number.',
+        prompt: 'Find the missing number between 4 and 8.',
         difficulty: DifficultyStage.easy,
-        correctAnswer: '9',
-        acceptedAnswers: ['9'],
+        correctAnswer: '6',
+        acceptedAnswers: ['6'],
         inputType: AnswerInputType.numeric,
         hint1: 'h1',
         hint2: 'h2',
@@ -50,8 +50,9 @@ void main() {
         ),
       );
       expect(VisualPuzzleEngine.isValid(brokenGridQuestion), isFalse);
-      final sanitizedGrid = VisualPuzzleEngine.sanitize(brokenGridQuestion);
-      expect(sanitizedGrid.visual, isNull);
+      final sanitizedGrid = VisualPuzzleEngine.ensureVisual(brokenGridQuestion);
+      expect(sanitizedGrid.visual, isNotNull);
+      expect(VisualPuzzleEngine.isValid(sanitizedGrid), isTrue);
 
       const mismatchedSeqQuestion = Question(
         id: 'broken_seq',
@@ -81,7 +82,28 @@ void main() {
         ),
       );
       expect(VisualPuzzleEngine.isValid(mismatchedSeqQuestion), isFalse);
-      expect(VisualPuzzleEngine.sanitize(mismatchedSeqQuestion).visual, isNull);
+      final fixedSeq = VisualPuzzleEngine.ensureVisual(mismatchedSeqQuestion);
+      expect(fixedSeq.visual, isNotNull);
+      expect(fixedSeq.visual!.sequenceNodes![1].text, '4');
+      expect(VisualPuzzleEngine.isValid(fixedSeq), isTrue);
+
+      const legacyNoVisual = Question(
+        id: 'legacy_q',
+        category: PuzzleCategory.lateralThinking,
+        prompt: 'A man sees three apples on a table.',
+        difficulty: DifficultyStage.beginner,
+        correctAnswer: '2',
+        acceptedAnswers: ['2'],
+        inputType: AnswerInputType.numeric,
+        hint1: 'h1',
+        hint2: 'h2',
+        explanation: 'exp',
+        source: QuestionSource.curated,
+      );
+      expect(VisualPuzzleEngine.isValid(legacyNoVisual), isFalse);
+      final upgraded = VisualPuzzleEngine.ensureVisual(legacyNoVisual);
+      expect(upgraded.visual, isNotNull);
+      expect(VisualPuzzleEngine.isValid(upgraded), isTrue);
     });
 
     test('Question JSON round-trip preserves visual and interaction specs', () {
@@ -190,48 +212,53 @@ void main() {
   });
 
   group('Visual & Interactive Widget Rendering', () {
-    testWidgets('VisualPuzzleView renders all VisualTypes without layout exceptions',
+    testWidgets('VisualPuzzleView renders 100% of curated & generated visuals without layout exceptions',
         (tester) async {
-      // 1. Text-only question hides VisualPuzzleView completely
-      final textOnly =
-          trickyQuestionBank.firstWhere((q) => q.id == 'tricky_001');
-      await tester.pumpWidget(wrapWithTheme(VisualPuzzleView(question: textOnly)));
+      // 1. Even a legacy question without visual receives a contextual CustomPaint visual
+      const legacyNoVisual = Question(
+        id: 'legacy_render',
+        category: PuzzleCategory.trickyQuestions,
+        prompt: 'A clock reads 3:15.',
+        difficulty: DifficultyStage.beginner,
+        correctAnswer: '7.5',
+        acceptedAnswers: ['7.5'],
+        inputType: AnswerInputType.numeric,
+        hint1: 'h1',
+        hint2: 'h2',
+        explanation: 'exp',
+        source: QuestionSource.curated,
+      );
+      await tester.pumpWidget(wrapWithTheme(VisualPuzzleView(question: legacyNoVisual)));
       expect(
         find.descendant(
           of: find.byType(VisualPuzzleView),
           matching: find.byType(CustomPaint),
         ),
-        findsNothing,
+        findsOneWidget,
       );
 
-      // 2. Number grid (Math)
-      final gridQ = MathPuzzleEngine.generate(
-        difficulty: DifficultyStage.easy,
-        seed: 102,
-      );
-      await tester.pumpWidget(wrapWithTheme(VisualPuzzleView(question: gridQ)));
-      expect(tester.takeException(), isNull);
-
-      // 3. Sequence diagram
-      final seqQ = SequencePuzzleEngine.generate(
-        difficulty: DifficultyStage.beginner,
-        seed: 201,
-      );
-      await tester.pumpWidget(wrapWithTheme(VisualPuzzleView(question: seqQ)));
-      expect(find.byType(CustomPaint), findsWidgets);
-      expect(tester.takeException(), isNull);
-
-      // 4. Scene illustration (apples_on_table, snail_well, cube_path)
-      for (final id in ['tricky_009', 'tricky_035', 'tricky_047']) {
-        final q = trickyQuestionBank.firstWhere((e) => e.id == id);
+      // 2. Render every curated Tricky & Lateral visual
+      for (final q in [...trickyQuestionBank, ...lateralQuestionBank]) {
         await tester.pumpWidget(wrapWithTheme(VisualPuzzleView(question: q)));
-        expect(find.byType(CustomPaint), findsWidgets);
-        expect(tester.takeException(), isNull);
+        expect(
+          find.descendant(
+            of: find.byType(VisualPuzzleView),
+            matching: find.byType(CustomPaint),
+          ),
+          findsOneWidget,
+          reason: '${q.id} failed to render VisualPuzzleView',
+        );
+        expect(tester.takeException(), isNull, reason: q.id);
       }
-      for (final id in ['lateral_017', 'lateral_026', 'lateral_033', 'lateral_048']) {
-        final q = lateralQuestionBank.firstWhere((e) => e.id == id);
-        await tester.pumpWidget(wrapWithTheme(VisualPuzzleView(question: q)));
-        expect(find.byType(CustomPaint), findsWidgets);
+
+      // 3. Render generated Math & Sequence visuals across all difficulty stages
+      for (final stage in DifficultyStage.values) {
+        final mathQ = MathPuzzleEngine.generate(difficulty: stage, seed: 42);
+        await tester.pumpWidget(wrapWithTheme(VisualPuzzleView(question: mathQ)));
+        expect(tester.takeException(), isNull);
+
+        final seqQ = SequencePuzzleEngine.generate(difficulty: stage, seed: 42);
+        await tester.pumpWidget(wrapWithTheme(VisualPuzzleView(question: seqQ)));
         expect(tester.takeException(), isNull);
       }
     });
@@ -266,6 +293,7 @@ void main() {
       expect(find.byType(TextField), findsNothing);
 
       // Tap wrong glass first
+      await tester.ensureVisible(find.text('Glass A'));
       await tester.tap(find.text('Glass A'));
       await tester.pump();
       await tester.ensureVisible(find.text('Submit'));
@@ -277,6 +305,7 @@ void main() {
       expect(find.textContaining('Not quite'), findsOneWidget);
 
       // Tap correct glass C
+      await tester.ensureVisible(find.text('Glass C'));
       await tester.tap(find.text('Glass C'));
       await tester.pump();
       await tester.ensureVisible(find.text('Submit'));

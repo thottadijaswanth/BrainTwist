@@ -2,8 +2,13 @@ import '../../models/interaction_spec.dart';
 import '../../models/question.dart';
 import '../../models/visual_element.dart';
 import '../../models/visual_spec.dart';
+import 'curated_visuals.dart';
 
-const List<Question> trickyQuestionBank = [
+final List<Question> trickyQuestionBank = _rawTrickyQuestionBank
+    .map((q) => q.visual != null ? q : q.copyWith(visual: curatedVisualsById[q.id]))
+    .toList(growable: false);
+
+const List<Question> _rawTrickyQuestionBank = [
   // ======================== BEGINNER (8) ========================
   Question(
     id: 'tricky_001',

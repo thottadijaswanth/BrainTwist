@@ -43,46 +43,79 @@ class MathDiagramPainter extends CustomPainter {
       final terms = rows[r].terms;
       if (terms.isEmpty) continue;
       final cy = r * rowHeight + rowHeight / 2;
-      final itemW = math.min(size.width / terms.length, 44.0);
-      final totalW = itemW * terms.length;
-      final startX = (size.width - totalW) / 2;
 
-      for (var i = 0; i < terms.length; i++) {
-        final term = terms[i];
-        final cellRect = Rect.fromCenter(
-          center: Offset(startX + i * itemW + itemW / 2, cy),
-          width: itemW - 4,
-          height: math.min(rowHeight * 0.72, 34.0),
-        );
+      // Measure intrinsic widths for text & element terms so wide tokens never clip
+      final baseFontSize = rows.length >= 4 ? 14.5 : 17.0;
+      final measured = <({double w, TextPainter? tp})>[];
+      var totalW = 0.0;
+      for (final term in terms) {
         if (term.element != null) {
-          BrainDrawingPrimitives.drawElement(
-            canvas,
-            cellRect,
-            term.element!,
-            palette,
-          );
-        } else if (term.text != null) {
-          final isQuestion = term.text == '?';
+          const w = 34.0;
+          measured.add((w: w, tp: null));
+          totalW += w;
+        } else {
+          final txt = term.text ?? '';
+          final isQuestion = txt == '?';
           final tp = TextPainter(
             text: TextSpan(
-              text: term.text,
+              text: txt,
               style: TextStyle(
                 fontFamily: BrainTypography.editorialSerif,
-                fontSize: 18,
+                fontSize: baseFontSize,
                 fontWeight: FontWeight.w700,
                 color: isQuestion ? palette.accent : palette.inkPrimary,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             textDirection: TextDirection.ltr,
-          )..layout(maxWidth: itemW);
-          tp.paint(
+          )..layout();
+          final w = (tp.width + 10).clamp(22.0, size.width * 0.65);
+          measured.add((w: w, tp: tp));
+          totalW += w;
+        }
+      }
+
+      final scale = totalW > size.width - 8 ? (size.width - 8) / totalW : 1.0;
+      final scaledTotalW = totalW * scale;
+      var cursorX = (size.width - scaledTotalW) / 2;
+
+      for (var i = 0; i < terms.length; i++) {
+        final term = terms[i];
+        final m = measured[i];
+        final itemW = m.w * scale;
+        final cellRect = Rect.fromCenter(
+          center: Offset(cursorX + itemW / 2, cy),
+          width: itemW,
+          height: math.min(rowHeight * 0.78, 34.0),
+        );
+        cursorX += itemW;
+
+        if (term.element != null) {
+          BrainDrawingPrimitives.drawElement(
             canvas,
-            Offset(
-              cellRect.center.dx - tp.width / 2,
-              cellRect.center.dy - tp.height / 2,
-            ),
+            cellRect.deflate(2),
+            term.element!,
+            palette,
           );
+        } else if (m.tp != null) {
+          if (scale < 0.99) {
+            canvas.save();
+            canvas.translate(cellRect.center.dx, cellRect.center.dy);
+            canvas.scale(scale);
+            m.tp!.paint(
+              canvas,
+              Offset(-m.tp!.width / 2, -m.tp!.height / 2),
+            );
+            canvas.restore();
+          } else {
+            m.tp!.paint(
+              canvas,
+              Offset(
+                cellRect.center.dx - m.tp!.width / 2,
+                cellRect.center.dy - m.tp!.height / 2,
+              ),
+            );
+          }
         }
       }
     }
@@ -93,9 +126,9 @@ class MathDiagramPainter extends CustomPainter {
     final count = steps.length;
     if (count == 0) return;
 
-    final arrowW = 20.0;
-    final boxW = ((size.width - arrowW * (count - 1)) / count).clamp(48.0, 84.0);
-    final boxH = math.min(size.height * 0.56, 56.0);
+    final arrowW = count > 4 ? 14.0 : 20.0;
+    final boxW = ((size.width - arrowW * (count - 1)) / count).clamp(38.0, 84.0);
+    final boxH = math.min(size.height * 0.56, 54.0);
     final totalW = boxW * count + arrowW * (count - 1);
     final startX = (size.width - totalW) / 2;
     final cy = size.height / 2;
@@ -131,14 +164,14 @@ class MathDiagramPainter extends CustomPainter {
           text: text,
           style: TextStyle(
             fontFamily: BrainTypography.editorialSerif,
-            fontSize: 16,
+            fontSize: count > 4 ? 13.5 : 15.5,
             fontWeight: FontWeight.w700,
             color: isUnknown ? palette.accent : palette.inkPrimary,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
         textDirection: TextDirection.ltr,
-      )..layout(maxWidth: boxW - 6);
+      )..layout(maxWidth: boxW - 4);
       tp.paint(
         canvas,
         Offset(rect.center.dx - tp.width / 2, rect.center.dy - tp.height / 2),
